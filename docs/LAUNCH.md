@@ -78,7 +78,7 @@ These steps need no Safe on mainnet and can be done now.
 
 Do steps 2 to 9 for `5chan-pass`, then repeat them for `seedit-gold`, then step 10.
 
-1. Create a fresh deployer address used for nothing else. Fund it with enough ETH for two deployments. A deployment uses about 2.28M gas; the dry run prints the cost at the current gas price. The deployer gets no rights over the contract: there is no owner.
+1. Create a fresh deployer address used for nothing else. Fund it with enough ETH for two deployments. A deployment uses about 2.34M gas; the dry run prints the cost at the current gas price. The deployer gets no rights over the contract: there is no owner.
 2. Copy `.env.example` to `.env`. Set `MAINNET_RPC_URL` and `ETHERSCAN_API_KEY`.
 3. Rehearse on a local fork with the real Safe address. This proves the Safe accepts the payment:
 

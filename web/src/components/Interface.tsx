@@ -53,6 +53,12 @@ export function Interface() {
             </tr>
             <tr>
               <td>
+                <code>sinceOf(address)</code>
+              </td>
+              <td>When the address first bought a pass (0 if never). Renewals and lapses do not change it.</td>
+            </tr>
+            <tr>
+              <td>
                 <code>locked(tokenId)</code>
               </td>
               <td>Always true (ERC-5192).</td>
