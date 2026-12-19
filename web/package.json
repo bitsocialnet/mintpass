@@ -32,16 +32,17 @@
     "modern-web-guidance": "1.0.0",
     "oxfmt": "0.20.0",
     "oxlint": "1.56.0",
-    "portless": "0.11.1",
+    "portless": "0.19.0",
     "react-doctor": "0.9.14",
     "typescript": "5.9.3",
-    "vite": "8.1.6"
+    "vite": "8.1.7"
   },
   "resolutions": {
+    "node-gyp@npm:latest": "13.2.0",
     "oxfmt/tinypool": "2.1.2"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": "^24.15.0 || >=26.0.0"
   },
   "packageManager": "yarn@4.17.1"
 }

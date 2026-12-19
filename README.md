@@ -79,6 +79,8 @@ Pending proposals never expire. Make both calls from the current payout address.
 
 ## Develop
 
+Use the Node.js version in `.nvmrc` and Corepack-managed Yarn 4 for both the contract and the website.
+
 ```sh
 yarn install
 yarn test          # 79 unit tests (the fork tests are skipped)
