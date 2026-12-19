@@ -173,6 +173,8 @@ yarn start
 
 `yarn start` opens `https://mintpass.localhost` through Portless. Linked worktrees get a branch-prefixed URL. `BROWSER=none yarn start` skips browser opening; `PORTLESS=0 yarn start` runs Vite directly. From the repository root, first install the website dependencies with `corepack yarn --cwd web install --immutable`; then `yarn start` delegates to the website.
 
+Installing Portless leaves an existing proxy running with its old network settings. Once the shared proxy is idle, run `yarn portless proxy stop` from `web/`, then `yarn start`. The updated proxy listens on loopback by default.
+
 Agentation and element-source run only in development. Agentation provides visual annotations, while `window.__ELEMENT_SOURCE__.resolveElementInfo(element)` maps DOM elements back to React source. `yarn agent:verify` runs lint, formatting, strict type checking, the production build, and React Doctor. Shared agent skills are in `.agents/skills/`, with website guidance in `web/AGENTS.md`.
 
 `yarn build` produces `web/dist/` with pre-rendered home and 404 pages and hydrates them in the browser. `yarn preview` serves that build locally. Vercel's `mintpass-org` project uses Root Directory `web`, the pinned Yarn install/build commands in `web/vercel.json`, and output directory `dist`. Existing retired-route redirects and security headers are preserved. Pushes to `master` deploy it. The root `.vercelignore` uploads only `web/` and excludes environment files.
