@@ -79,6 +79,8 @@ Pending proposals never expire. Make both calls from the current payout address.
 
 ## Develop
 
+Use the Node.js version in `.nvmrc` and Corepack-managed Yarn 4 for both the contract and the website.
+
 ```sh
 yarn install
 yarn test          # 79 unit tests (the fork tests are skipped)
@@ -170,6 +172,8 @@ yarn start
 ```
 
 `yarn start` opens `https://mintpass.localhost` through Portless. Linked worktrees get a branch-prefixed URL. `BROWSER=none yarn start` skips browser opening; `PORTLESS=0 yarn start` runs Vite directly. From the repository root, first install the website dependencies with `corepack yarn --cwd web install --immutable`; then `yarn start` delegates to the website.
+
+Installing Portless leaves an existing proxy running with its old network settings. Once the shared proxy is idle, run `yarn portless proxy stop` from `web/`, then `yarn start`. The updated proxy listens on loopback by default.
 
 Agentation and element-source run only in development. Agentation provides visual annotations, while `window.__ELEMENT_SOURCE__.resolveElementInfo(element)` maps DOM elements back to React source. `yarn agent:verify` runs lint, formatting, strict type checking, the production build, and React Doctor. Shared agent skills are in `.agents/skills/`, with website guidance in `web/AGENTS.md`.
 
