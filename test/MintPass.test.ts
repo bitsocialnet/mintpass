@@ -712,7 +712,21 @@ describe("MintPass", function () {
       expect(await pass.payout()).to.equal(carol.address);
     });
 
-    it("rejects a zero or self payout", async function () {
+    it("lets the current payout cancel a pending handover by nominating itself", async function () {
+      const { pass, payout, carol } = await loadFixture(fixture);
+      await pass.connect(payout).proposePayout(carol.address);
+      expect(await pass.pendingPayout()).to.equal(carol.address);
+
+      await pass.connect(payout).proposePayout(payout.address);
+      expect(await pass.pendingPayout()).to.equal(payout.address);
+      await expect(pass.connect(carol).acceptPayout()).to.be.revertedWithCustomError(pass, "NotPendingPayout").withArgs(carol.address);
+
+      await expect(pass.connect(payout).acceptPayout()).to.emit(pass, "PayoutChanged").withArgs(payout.address, payout.address);
+      expect(await pass.pendingPayout()).to.equal(ethers.ZeroAddress);
+      expect(await pass.payout()).to.equal(payout.address);
+    });
+
+    it("rejects the zero address and the MintPass contract as payout", async function () {
       const { pass, payout, passAddress } = await loadFixture(fixture);
       await expect(pass.connect(payout).proposePayout(ethers.ZeroAddress))
         .to.be.revertedWithCustomError(pass, "InvalidPayout")

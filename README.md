@@ -70,11 +70,18 @@ Other consequences to keep in mind:
 - `updatedAt` is 0 or in the future;
 - answer is older than `maxStaleness`.
 
+### Cancelling a pending payout handover
+
+Pending proposals never expire. Make both calls from the current payout address. If the payout is a Safe, execute them through that Safe.
+
+1. **Replace the nominee.** Call `proposePayout(currentPayout)` with the address returned by `payout()`. The previous nominee can still accept until this call succeeds. After that, only the current payout can accept.
+2. **Clear the proposal.** Call `acceptPayout()`. This resets `pendingPayout()` to the zero address and leaves `payout()` unchanged.
+
 ## Develop
 
 ```sh
 yarn install
-yarn test          # 78 unit tests (the fork test is skipped)
+yarn test          # 79 unit tests (the fork tests are skipped)
 yarn test:fork     # mainnet-fork test against the real feed (FORK_TEST_RPC_URL, default publicnode)
 yarn gas           # deterministic gas numbers
 yarn test:gas      # hardhat-gas-reporter over the unit tests
@@ -145,7 +152,7 @@ The real Chainlink proxy adds about 5.5k gas per purchase. The fork test measure
   - There is no admin to switch feeds. If Chainlink ever deprecates this proxy, the contract can no longer sell passes. The fix is a new deployment, and consumers (voting criteria, challenge config) would have to point at it.
 - **Payout key loss.**
   - Only the payout can propose a new payout. If its key is lost, all future proceeds go to the lost address, and no one can redirect them.
-  - A mistyped proposal changes nothing: only the proposed address can accept it, and the payout can replace the proposal.
+  - Anyone who controls a mistyped address can accept the handover. [Cancel the proposal](#cancelling-a-pending-payout-handover) before they accept.
   - A payout that rejects ETH blocks every purchase until it hands the role over.
 - **Price feed malfunction.** A wildly wrong feed answer could make passes nearly free until Chainlink corrects it. Passes cannot be revoked, so `MAX_PREPAID` caps how far ahead any pass can be paid (10 years).
 - **No refunds.** Time is prepaid and cannot be cancelled. Renewals stack.
