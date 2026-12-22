@@ -97,7 +97,7 @@ yarn check:bytecode  # Foundry and Hardhat build the same MintPass bytecode
 
 The toolchain is Hardhat 2.29.1, solc 0.8.30 (optimizer 200 runs, `evmVersion` prague) and OpenZeppelin Contracts 5.6.1. Every dependency version is pinned exactly.
 
-`yarn test:fuzz` needs [Foundry](https://getfoundry.sh)'s `forge` on your `PATH`; Yarn does not install it. The suite was written against forge 1.10.1. `foundry.toml` repeats the compiler settings above so that Foundry tests the bytecode Hardhat deploys.
+`yarn test:fuzz` needs [Foundry](https://getfoundry.sh)'s `forge` on your `PATH`; Yarn does not install it. The suite was written against forge 1.10.1. `foundry.toml` repeats the compiler settings above so that Foundry tests the bytecode Hardhat deploys. If the invariant campaign fails with `failed to set up invariant testing environment: call reverted` on `invariant_01` and zero runs, a check inside the handler failed: that is a finding about the contract, not a broken setup. The reason is in the output line that contains `"failure_type":"handler_assertion"`.
 
 On every compile, solc prints one warning about transient storage. It comes from OpenZeppelin's `ReentrancyGuardTransient`, which is the documented safe use (OpenZeppelin deprecated the storage-based guard in 5.6).
 
