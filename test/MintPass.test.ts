@@ -496,6 +496,29 @@ describe("MintPass", function () {
       expect(await pass.tokenOf(alice.address)).to.equal(1n);
     });
 
+    it("sinceOf is the first purchase's timestamp: renewals and a lapse do not change it", async function () {
+      const { pass, feed, alice, bob, plan0Wei } = await loadFixture(fixture);
+      expect(await pass.sinceOf(alice.address)).to.equal(0n);
+
+      // A gift counts for the holder, not the payer.
+      const mint = await pass.connect(bob).purchase(alice.address, 0, { value: plan0Wei });
+      const since = await blockTimestampOf(mint);
+      expect(await pass.sinceOf(alice.address)).to.equal(since);
+      expect(await pass.sinceOf(bob.address)).to.equal(0n);
+
+      await advance(feed, 100n);
+      await pass.connect(alice).purchase(alice.address, 0, { value: plan0Wei });
+      expect(await pass.sinceOf(alice.address)).to.equal(since);
+
+      // Past the expiry of both years, then a renewal of the lapsed pass.
+      await advance(feed, 3n * YEAR);
+      expect(await pass.isValid(alice.address)).to.equal(false);
+      expect(await pass.sinceOf(alice.address)).to.equal(since);
+      await pass.connect(alice).purchase(alice.address, 0, { value: plan0Wei });
+      expect(await pass.isValid(alice.address)).to.equal(true);
+      expect(await pass.sinceOf(alice.address)).to.equal(since);
+    });
+
     it("balanceOf is 1 until expiresAt, 0 from expiresAt on, and 1 again after renewal", async function () {
       const { pass, feed, alice, plan0Wei } = await loadFixture(fixture);
       const probe = await ethers.deployContract("BalanceProbe");
@@ -824,7 +847,7 @@ describe("MintPass", function () {
       return JSON.parse(Buffer.from(uri.slice(prefix.length), "base64").toString("utf8"));
     }
 
-    it("returns on-chain JSON with name, description and expiresAt", async function () {
+    it("returns on-chain JSON with name, description, expiresAt and since", async function () {
       const { pass, alice, plan0Wei } = await loadFixture(fixture);
       await pass.connect(alice).purchase(alice.address, 0, { value: plan0Wei });
       const meta = decode(await pass.tokenURI(1));
@@ -832,6 +855,7 @@ describe("MintPass", function () {
       expect(meta.description).to.contain("5chan Pass");
       expect(meta.attributes).to.deep.equal([
         { trait_type: "expiresAt", display_type: "date", value: Number(await pass.expiresAt(1)) },
+        { trait_type: "since", display_type: "date", value: Number(await pass.sinceOf(alice.address)) },
       ]);
     });
 
