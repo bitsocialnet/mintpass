@@ -830,6 +830,11 @@ pre {
   font-weight: 600;
 }
 
+.impl dd a {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
 .impl .button {
   margin-top: auto;
   align-self: flex-start;
