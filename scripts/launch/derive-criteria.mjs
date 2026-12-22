@@ -1,17 +1,21 @@
 // Derives every contest of a directory criteria manifest with @bitsocial/pubsub-voting and prints
 // what the launch status table checks: how many contests, whether their ids are unique and match
-// the app's pattern, which chain and bucket sizes they count in, and the gate contract.
+// the app's pattern, which chain and bucket sizes they count in, and the gate contract. It fails if
+// contests are gated by more than one contract and, when a contract is given as the fourth
+// argument, if the gate is another one. Use that after a deployed pass has replaced the placeholder.
 //
-//   node scripts/launch/derive-criteria.mjs <pubsub-voting dist/index.js> <manifest.jsonc> [contestIdRegex]
+//   node scripts/launch/derive-criteria.mjs <pubsub-voting dist/index.js> <manifest.jsonc> [contestIdRegex] [gateContract]
+//
+// Pass '' as the pattern to give a gate contract without one.
 //
 // The library is passed as a path so this repository does not depend on it: use the copy an app
 // has installed, for example node_modules/@bitsocial/pubsub-voting/dist/index.js of a 5chan checkout.
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-const [lib, file, pattern] = process.argv.slice(2);
+const [lib, file, pattern, expectedGate] = process.argv.slice(2);
 if (!lib || !file) {
-  console.error("usage: node scripts/launch/derive-criteria.mjs <pubsub-voting dist/index.js> <manifest.jsonc> [contestIdRegex]");
+  console.error("usage: node scripts/launch/derive-criteria.mjs <pubsub-voting dist/index.js> <manifest.jsonc> [contestIdRegex] [gateContract]");
   process.exit(2);
 }
 const { deriveDirectoryCriteria } = await import(pathToFileURL(lib).href);
@@ -30,6 +34,7 @@ const result = {
   blocksPerBucket: [...new Set(criteria.map((c) => c.blocksPerBucket))],
   voteExpiryBuckets: [...new Set(criteria.map((c) => c.voteExpiryBuckets))],
   distinctGates: gates.map((g) => JSON.parse(g)),
+  gateIsExpectedContract: expectedGate ? gates.length === 1 && gates[0].toLowerCase().includes(`"${expectedGate.toLowerCase()}"`) : "no contract given",
   firstContestId: ids[0],
 };
 console.log(JSON.stringify(result, null, 1));
@@ -40,8 +45,10 @@ const ok =
   (!re || result.idsNotMatchingPattern.length === 0) &&
   result.bucketChainId.length === 1 &&
   result.blocksPerBucket.length === 1 &&
-  result.voteExpiryBuckets.length === 1;
+  result.voteExpiryBuckets.length === 1 &&
+  result.distinctGates.length === 1 &&
+  result.gateIsExpectedContract !== false;
 if (!ok) {
-  console.error("FAILED: contests are missing, ids repeat or do not match, or chain and bucket values differ between contests");
+  console.error("FAILED: contests are missing, ids repeat or do not match, chain, bucket or gate values differ between contests, or the gate is not the given contract");
   process.exit(1);
 }
