@@ -1,3 +1,6 @@
+const FIVECHAN_PASS_ADDRESS = "<5CHAN_PASS_ADDRESS>";
+const SEEDIT_GOLD_ADDRESS = "<SEEDIT_GOLD_ADDRESS>";
+
 export function Implementations() {
   return (
     <section id="implementations" className="block" aria-labelledby="impl-title">
@@ -28,7 +31,11 @@ export function Implementations() {
             </div>
             <div>
               <dt>Contract</dt>
-              <dd>Not deployed yet</dd>
+              <dd className="mono">
+                <a href={`https://etherscan.io/address/${FIVECHAN_PASS_ADDRESS}`}>
+                  {FIVECHAN_PASS_ADDRESS}
+                </a>
+              </dd>
             </div>
           </dl>{" "}
           <a className="button" href="https://5chan.app/#/pass">
@@ -55,7 +62,11 @@ export function Implementations() {
             </div>
             <div>
               <dt>Contract</dt>
-              <dd>Not deployed yet</dd>
+              <dd className="mono">
+                <a href={`https://etherscan.io/address/${SEEDIT_GOLD_ADDRESS}`}>
+                  {SEEDIT_GOLD_ADDRESS}
+                </a>
+              </dd>
             </div>
           </dl>{" "}
           <a className="button" href="https://seedit.app/#/gold">
