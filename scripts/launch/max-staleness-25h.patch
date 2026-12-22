@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index 348cf67..6b8764d 100644
+index e307a4c..5065a84 100644
 --- a/README.md
 +++ b/README.md
 @@ -122,7 +122,7 @@ yarn hardhat verify --network mainnet --constructor-args deployments/5chan-pass-
@@ -40,23 +40,24 @@ index 9fd0306..8af405f 100644
    });
  });
 diff --git a/test/foundry/Findings.t.sol b/test/foundry/Findings.t.sol
-index fd018f1..78a2e2c 100644
+index fd018f1..f739a34 100644
 --- a/test/foundry/Findings.t.sol
 +++ b/test/foundry/Findings.t.sol
-@@ -192,9 +192,9 @@ contract MintPassFindingsTest is MintPassFixture {
+@@ -192,9 +192,10 @@ contract MintPassFindingsTest is MintPassFixture {
          assertEq(pass.balanceOf(alice), 0, "the pass ran out and could not be renewed");
      }
  
 -    /// @dev Deploying accepts: 7200 s assumes the 1 h heartbeat Chainlink uses today and does not promise.
 -    /// With one update a day in a quiet market, sales are open for two hours of every 24.
 -    function test_oracle_2_aDailyHeartbeat_leavesSalesOpenTwoHoursADay() public {
-+    /// @dev With maxStaleness at 25 hours, one feed update a day keeps sales open all day. At the
-+    /// 7200 s this test first pinned, the same schedule left them open for two hours of every 24.
++    /// @dev Deploying accepts: a price up to 25 hours old still sells. In return one feed update a day
++    /// keeps sales open all day, also when an update is 59 minutes late. At the 7200 s this test first
++    /// pinned, the same schedule left sales open for two hours of every 24.
 +    function test_oracle_2_aDailyHeartbeat_keepsSalesOpenAllDay() public {
          uint256 open;
          uint256 closed;
          for (uint256 day = 0; day < 3; ++day) {
-@@ -205,15 +205,14 @@ contract MintPassFindingsTest is MintPassFixture {
+@@ -205,15 +206,24 @@ contract MintPassFindingsTest is MintPassFixture {
                  vm.warp(updatedAt + hour * 1 hours + 30 minutes);
                  try pass.quote(0) {
                      ++open;
@@ -71,6 +72,16 @@ index fd018f1..78a2e2c 100644
 -        assertEq(closed, 66);
 +        assertEq(open, 72);
 +        assertEq(closed, 0);
++
++        // The bound itself. The last update above was two days after START.
++        uint256 last = START + 2 days;
++        vm.warp(last + 24 hours + 59 minutes);
++        pass.quote(0);
++        vm.warp(last + 25 hours);
++        pass.quote(0);
++        vm.warp(last + 25 hours + 1);
++        vm.expectRevert(abi.encodeWithSelector(MintPass.StalePrice.selector, last));
++        pass.quote(0);
      }
  
      /// @dev Deploying accepts: only an answer <= 0 is rejected. An absurdly high one sells passes for wei,
