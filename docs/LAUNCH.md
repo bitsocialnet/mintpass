@@ -6,13 +6,7 @@ This file is public. Keep signer names, signer addresses and any private arrange
 
 ## Where things stand
 
-- [x] Contract, tests and deploy script are on `master`.
-- [ ] PR 31 (save the deployment record before sending the deploy transaction) merged.
-- [ ] Payout Safe exists (see step 1). **Blocks every mainnet deployment.**
-- [ ] 5chan Pass deployed and verified.
-- [ ] Seedit Gold deployed and verified.
-- [x] mintpass.org deployed (PR 29).
-- [ ] 5chan and Seedit sell the pass and read it for voting.
+[launch-status.md](launch-status.md) is the status table: one row per claim, with the command that proves it. [DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md) has the exact commands for the deploy, the checks after it, and the steps that point the apps at the new contracts.
 
 ## Decisions still open
 
