@@ -1,0 +1,89 @@
+diff --git a/README.md b/README.md
+index 348cf67..6b8764d 100644
+--- a/README.md
++++ b/README.md
+@@ -122,7 +122,7 @@ yarn hardhat verify --network mainnet --constructor-args deployments/5chan-pass-
+ 
+ | Network | Feed (ETH/USD proxy) | `maxStaleness` |
+ | --- | --- | --- |
+-| mainnet | `0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419` | 7200 s (two 1 h heartbeats) |
++| mainnet | `0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419` | 90000 s (25 h, so sales survive one feed update a day) |
+ | sepolia | `0x694AA1769357215DE4FAC081bf1f309aDC325306` | 86400 s (testnet feeds are less reliable) |
+ 
+ ### Deployment records
+diff --git a/deploy/config.ts b/deploy/config.ts
+index df7844e..2cc5428 100644
+--- a/deploy/config.ts
++++ b/deploy/config.ts
+@@ -32,8 +32,8 @@ export const NETWORKS: Record<TargetNetwork, NetworkConfig> = {
+   mainnet: {
+     chainId: 1,
+     priceFeed: "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419",
+-    // Two heartbeats: tolerates one late/missed heartbeat before purchases start reverting.
+-    maxStalenessSeconds: 2 * 60 * 60,
++    // 25 hours: sales stay open if the feed moves to one update a day (oracle-2 in docs/DEPLOYER-REVIEW.md).
++    maxStalenessSeconds: 25 * 60 * 60,
+     explorer: "https://etherscan.io",
+   },
+   sepolia: {
+diff --git a/test/config.test.ts b/test/config.test.ts
+index 9fd0306..8af405f 100644
+--- a/test/config.test.ts
++++ b/test/config.test.ts
+@@ -17,7 +17,7 @@ describe("deploy config", function () {
+   });
+ 
+   it("pins the Chainlink ETH/USD feeds and staleness bounds", function () {
+-    expect(NETWORKS.mainnet).to.include({ chainId: 1, priceFeed: "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419", maxStalenessSeconds: 7200 });
++    expect(NETWORKS.mainnet).to.include({ chainId: 1, priceFeed: "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419", maxStalenessSeconds: 90000 });
+     expect(NETWORKS.sepolia).to.include({ chainId: 11155111, priceFeed: "0x694AA1769357215DE4FAC081bf1f309aDC325306", maxStalenessSeconds: 86400 });
+   });
+ });
+diff --git a/test/foundry/Findings.t.sol b/test/foundry/Findings.t.sol
+index fd018f1..78a2e2c 100644
+--- a/test/foundry/Findings.t.sol
++++ b/test/foundry/Findings.t.sol
+@@ -192,9 +192,9 @@ contract MintPassFindingsTest is MintPassFixture {
+         assertEq(pass.balanceOf(alice), 0, "the pass ran out and could not be renewed");
+     }
+ 
+-    /// @dev Deploying accepts: 7200 s assumes the 1 h heartbeat Chainlink uses today and does not promise.
+-    /// With one update a day in a quiet market, sales are open for two hours of every 24.
+-    function test_oracle_2_aDailyHeartbeat_leavesSalesOpenTwoHoursADay() public {
++    /// @dev With maxStaleness at 25 hours, one feed update a day keeps sales open all day. At the
++    /// 7200 s this test first pinned, the same schedule left them open for two hours of every 24.
++    function test_oracle_2_aDailyHeartbeat_keepsSalesOpenAllDay() public {
+         uint256 open;
+         uint256 closed;
+         for (uint256 day = 0; day < 3; ++day) {
+@@ -205,15 +205,14 @@ contract MintPassFindingsTest is MintPassFixture {
+                 vm.warp(updatedAt + hour * 1 hours + 30 minutes);
+                 try pass.quote(0) {
+                     ++open;
+-                    assertLt(hour, 2);
+                 } catch (bytes memory err) {
+                     ++closed;
+                     assertEq(err, abi.encodeWithSelector(MintPass.StalePrice.selector, updatedAt));
+                 }
+             }
+         }
+-        assertEq(open, 6);
+-        assertEq(closed, 66);
++        assertEq(open, 72);
++        assertEq(closed, 0);
+     }
+ 
+     /// @dev Deploying accepts: only an answer <= 0 is rejected. An absurdly high one sells passes for wei,
+diff --git a/test/foundry/utils/MintPassFixture.sol b/test/foundry/utils/MintPassFixture.sol
+index f7753d4..62de185 100644
+--- a/test/foundry/utils/MintPassFixture.sol
++++ b/test/foundry/utils/MintPassFixture.sol
+@@ -14,7 +14,7 @@ abstract contract MintPassFixture is Test {
+     // copy, because Solidity cannot read it. Update both together.
+     string internal constant NAME = "5chan Pass";
+     string internal constant SYMBOL = "5PASS";
+-    uint256 internal constant MAX_STALENESS = 2 hours;
++    uint256 internal constant MAX_STALENESS = 25 hours;
+     uint64 internal constant PLAN0_DURATION = uint64(YEAR);
+     uint128 internal constant PLAN0_CENTS = 3000;
+     uint64 internal constant PLAN1_DURATION = uint64(3 * YEAR);
