@@ -90,9 +90,14 @@ yarn gas           # deterministic gas numbers
 yarn test:gas      # hardhat-gas-reporter over the unit tests
 yarn coverage      # solidity-coverage
 yarn typecheck
+yarn test:fuzz     # Foundry fuzz and invariant suite (test/foundry), then a check that the invariant runs did real work
+yarn test:fuzz:ci  # the same with fewer runs
+yarn check:bytecode  # Foundry and Hardhat build the same MintPass bytecode
 ```
 
 The toolchain is Hardhat 2.29.1, solc 0.8.30 (optimizer 200 runs, `evmVersion` prague) and OpenZeppelin Contracts 5.6.1. Every dependency version is pinned exactly.
+
+`yarn test:fuzz` needs [Foundry](https://getfoundry.sh)'s `forge` on your `PATH`; Yarn does not install it. The suite was written against forge 1.10.1. `foundry.toml` repeats the compiler settings above so that Foundry tests the bytecode Hardhat deploys.
 
 On every compile, solc prints one warning about transient storage. It comes from OpenZeppelin's `ReentrancyGuardTransient`, which is the documented safe use (OpenZeppelin deprecated the storage-based guard in 5.6).
 
