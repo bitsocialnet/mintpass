@@ -119,6 +119,8 @@ contract MintPassInvariantTest is MintPassFixture {
             ++distinctHolders;
             assertLe(tokenId, minted, "tokenOf above the counter");
             assertEq(pass.ownerOf(tokenId), holders[i], "ownerOf(tokenOf(a)) != a");
+            // Cannot fail by itself: the handler's observation is an earlier read of the same view,
+            // and every change goes through the handler. The two assertions above are the test.
             assertEq(tokenId, handler.seenOf(holders[i]).tokenId, "tokenOf differs from the last observation");
         }
         assertEq(distinctHolders, minted, "minted count != distinct holders");
@@ -143,6 +145,7 @@ contract MintPassInvariantTest is MintPassFixture {
                 "expiry beyond last purchase + MAX_PREPAID"
             );
             assertGt(expiry, handler.modelOf(holders[i]).lastPurchaseAt, "a purchase bought no time");
+            // Cannot fail: `expiry` is read from a uint64. It documents the storage type only.
             assertLe(expiry, type(uint64).max, "expiry does not fit its storage field");
         }
     }
