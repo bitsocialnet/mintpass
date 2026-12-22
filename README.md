@@ -203,7 +203,7 @@ vercel deploy --prod
 - **Deploy safety.** `test/config.test.ts` pins the deploy parameters; the deploy script saves its record, with the contract's address, before it sends the deploy transaction, refuses a second live deployment of the same pass, and checks every plan on-chain afterwards.
 
 > [!CAUTION]
-> The contract has not had an external audit.
+> The contract has not had an external audit. [docs/DEPLOYER-REVIEW.md](docs/DEPLOYER-REVIEW.md) is the deployer's own review, with its recommendation on a paid one.
 
 ## License
 
