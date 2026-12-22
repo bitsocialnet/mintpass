@@ -25,8 +25,8 @@ Each Bitsocial app deploys its own MintPass: **5chan Pass** for [5chan](https://
 
 | Deployment | Name | Symbol | Address |
 | --- | --- | --- | --- |
-| `5chan-pass` | 5chan Pass | `5PASS` | not deployed yet |
-| `seedit-gold` | Seedit Gold | `SGOLD` | not deployed yet |
+| `5chan-pass` | 5chan Pass | `5PASS` | [<5CHAN_PASS_ADDRESS>](https://etherscan.io/address/<5CHAN_PASS_ADDRESS>) |
+| `seedit-gold` | Seedit Gold | `SGOLD` | [<SEEDIT_GOLD_ADDRESS>](https://etherscan.io/address/<SEEDIT_GOLD_ADDRESS>) |
 
 Both deployments sell the same plans:
 
