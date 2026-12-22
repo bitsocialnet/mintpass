@@ -14,6 +14,8 @@
     "test:fork": "FORK_TEST_RPC_URL=${FORK_TEST_RPC_URL:-${MAINNET_RPC_URL:-https://ethereum-rpc.publicnode.com}} hardhat test test/fork.mainnet.test.ts",
     "test:gas": "REPORT_GAS=1 hardhat test test/MintPass.test.ts",
     "gas": "hardhat run scripts/gas-report.ts",
+    "test:fuzz": "rm -f cache_forge/handler-summary.txt && FUZZ_SUMMARY=1 forge test && node scripts/fuzz-summary.mjs",
+    "test:fuzz:ci": "FOUNDRY_PROFILE=ci yarn test:fuzz",
     "check:bytecode": "hardhat compile && forge build && node scripts/check-bytecode.mjs",
     "coverage": "hardhat coverage --testfiles test/MintPass.test.ts",
     "typecheck": "tsc --noEmit",
