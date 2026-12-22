@@ -29,6 +29,7 @@ __metadata:
     chai: "npm:4.5.0"
     dotenv: "npm:16.6.1"
     ethers: "npm:6.17.0"
+    forge-std: "https://github.com/foundry-rs/forge-std.git#tag=v1.18.0"
     hardhat: "npm:2.29.1"
     hardhat-gas-reporter: "npm:2.3.0"
     solidity-coverage: "npm:0.8.17"
@@ -2361,6 +2362,13 @@ __metadata:
   dependencies:
     is-callable: "npm:^1.2.7"
   checksum: 10c0/0e0b50f6a843a282637d43674d1fb278dda1dd85f4f99b640024cfb10b85058aac0cc781bf689d5fe50b4b7f638e91e548560723a4e76e04fe96ae35ef039cee
+  languageName: node
+  linkType: hard
+
+"forge-std@https://github.com/foundry-rs/forge-std.git#tag=v1.18.0":
+  version: 1.18.0
+  resolution: "forge-std@https://github.com/foundry-rs/forge-std.git#commit=429be6ed31a005436cf769b5919680a53d3cefac"
+  checksum: 10c0/5e4623cd878a60ee1e794d529828b2f1a1a05dd54f3937eac17940227c1c398dc9ce08a505157d44e92a6e0188b8ac7c996039fb67728482aded4a7db0a929e4
   languageName: node
   linkType: hard
 

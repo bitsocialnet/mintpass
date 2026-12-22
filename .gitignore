@@ -5,6 +5,9 @@ node_modules/
 artifacts/
 cache/
 typechain-types/
+# Foundry build output and cache (the fuzz and invariant suite, see foundry.toml).
+/out/
+/cache_forge/
 coverage/
 coverage.json
 gasReporterOutput.json
