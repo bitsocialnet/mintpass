@@ -84,7 +84,7 @@ Use the Node.js version in `.nvmrc` and Corepack-managed Yarn 4 for both the con
 
 ```sh
 yarn install
-yarn test          # 79 unit tests (the fork tests are skipped)
+yarn test          # 91 tests (the fork tests are skipped)
 yarn test:fork     # mainnet-fork test against the real feed (FORK_TEST_RPC_URL, default publicnode)
 yarn gas           # deterministic gas numbers
 yarn test:gas      # hardhat-gas-reporter over the unit tests

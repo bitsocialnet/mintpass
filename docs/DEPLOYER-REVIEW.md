@@ -29,10 +29,10 @@ All the work described here was done by AI agents. No human auditor has read the
 
 ### How
 
-1. **Test suite.** Hardhat unit tests with 100% coverage of the contract. A Foundry suite of 63 stateless tests, 48 of them fuzz tests at 20,000 runs each, and one stateful campaign that checks 13 invariants after every call of 512 runs of 500 random calls (purchases, gifts, renewals, time jumps, feed updates and failures, payout handovers, transfer attempts, reentry attempts, forced ETH). A check that Hardhat and Foundry produce the same bytecode, so the tested code is the deployed code. Fork tests against the real Chainlink proxy on a local copy of mainnet. A mutation check: 45 single-line faults seeded into a scratch copy of the contract, to see whether the suite notices each.
+1. **Test suite.** Hardhat unit tests with 100% coverage of the contract. A Foundry suite of 63 stateless tests, 48 of them fuzz tests at 20,000 runs each, and one stateful campaign that checks 13 invariants after every call of 512 runs of at least 500 random calls each (purchases, gifts, renewals, time jumps, feed updates and failures, payout handovers, transfer attempts, reentry attempts, forced ETH). A check that Hardhat and Foundry produce the same bytecode, so the tested code is the deployed code. Fork tests against the real Chainlink proxy on a local copy of mainnet. Two mutation checks: single-line faults seeded into scratch copies of the contract, 45 by the suite's author and 74 by the fresh reviewer, to see whether the suite notices each.
 2. **Five lenses.** Five reviewers each read the contract, config, deploy script and docs from one angle: money (ETH flows, reentrancy, payout), oracle (feed, price maths, staleness), token (ERC-721 and ERC-5192 behaviour, soulbound rule, metadata, storage), deploy (script, config, procedure, docs) and integration (the voting rule, the posting challenge, the 5chan purchase branch, RPC endpoints). Each worked on a byte-identical scratch copy and wrote its own tests.
 3. **Verification.** Every finding went to two independent verifiers, one checking the code claim and one checking whether it matters to a deployer. Each re-derived it with its own commands. 39 findings were raised, 6 were refuted as duplicates (section 4), 33 remain.
-4. **Reproduction.** Each of the 33 was then pinned in this repository: 23 by a test that passes on today's behaviour and says what deploying it accepts, 10 by a recorded command where no test in this repository can show it. (That report's summary line says 20 and 13; its entries and the test files say 23 and 10.)
+4. **Reproduction.** 23 of the 33 are pinned by a test in this repository that passes on today's behaviour and says what deploying it accepts. 6 have no test here and were re-run by command for this review (section 1). 4 are not reproduced from this repository: integration-2, integration-3, integration-10 and deploy-12 (see the end of section 2).
 5. **This review.** I read the contract, config, deploy script, every test file and the git history, ran every suite myself, re-ran the read-only checks against mainnet and Sepolia, judged each finding, and added the checks marked "new" below.
 
 ### Commands and results
@@ -44,11 +44,12 @@ Everything in this table I ran myself on 2026-12-22 on one machine: macOS 27.0.1
 | `yarn test` | exit 0. 91 passing, 5 pending (the fork tests), 0 failing |
 | `yarn typecheck` | exit 0 |
 | `yarn coverage` | exit 0. 72 passing (it runs `test/MintPass.test.ts` only). `MintPass.sol`: 100% statements, branches, functions and lines |
-| `yarn test:fuzz` | exit 0 in 68 s. 76 tests passed, 0 failed: 12 findings tests, 63 stateless tests (48 fuzz tests at 20,000 runs), 1 invariant campaign. "invariants (runs: 512, calls: 256000, reverts: 0)". Each of the 20 handler actions was called 12,614 to 12,988 times. Over the campaign: 52,236 purchases (9,513 first mints, 18,009 renewals, 24,714 restarts after a lapse, 36,218 gifts, 39,041 with a refund), 31,587 purchases correctly refused, 17,082 payout changes, 17,400 transfer attempts, 17,270 approval attempts, 4,774 reentry attempts, 17,157 forced deposits. "ok: all 512 full runs sold, renewed, expired and rotated; every counter above is non-zero" |
+| `yarn test:fuzz` | exit 0 in 68 s. 76 tests passed, 0 failed: 12 findings tests, 63 stateless tests (48 fuzz tests at 20,000 runs), 1 invariant campaign. "invariants (runs: 512, calls: 256000, reverts: 0)". Each of the 20 handler actions was called 12,614 to 12,988 times. Over the campaign: 52,236 purchases (9,513 first mints, 18,009 renewals, 24,714 restarts after a lapse, 36,218 gifts, 39,041 with a refund), 31,587 purchases correctly refused, 17,082 payout changes, 17,400 transfer attempts, 17,270 approval attempts, 4,774 reentry attempts, 17,157 forced deposits. "ok: all 512 full runs sold, renewed, expired and rotated; every counter above is non-zero". No seed is pinned, so the counters differ from run to run, and forge 1.10.1 makes more handler calls than runs times depth |
 | `yarn hardhat compile --force`, `forge build --force`, `yarn check:bytecode` | "deployed bytecode: hardhat 9734 + 53 bytes, foundry 9734 + 53 bytes (code + metadata): code identical, same compiler". "creation bytecode: hardhat 11565 + 53 bytes, foundry 11565 + 53 bytes (code + metadata): code identical, same compiler" |
 | `node -e 'const {ethers}=require("ethers");const a=require("./artifacts/contracts/MintPass.sol/MintPass.json");console.log((a.deployedBytecode.length-2)/2,(a.bytecode.length-2)/2,ethers.keccak256(a.bytecode))'` | `9787 11618 0x1b7253d8fca67ea602291d74464959b477bf41ab015756da763bf68ae29a1ee7` |
 | `yarn test:fork` (public RPC, local fork) | 5 passing, including oracle-1 and oracle-4. "ETH/USD = $1485.77502865, answer age 25s". Plan 0 quoted 0.020191482170257298 ETH. "gas: first mint 145025, renewal 76348" |
-| Mutation check: the suite author's script on a scratch copy, 45 faults, `forge test` per fault | 45 of 45 faults detected by the stateless tests. The invariant campaign alone detects 35; the 10 it cannot see (seven constructor checks, two unchecked casts, `updatedAt == 0`) are caught by the stateless tests |
+| Mutation check: the suite author's script on a scratch copy, 45 faults, `forge test` per fault. The script and the fault list are not in this repository, so this row cannot be re-run from it | 45 of 45 faults detected by the stateless tests. The invariant campaign alone detects 35; the 10 it cannot see (seven constructor checks, two unchecked casts, `updatedAt == 0`) are caught by the stateless tests |
+| Second mutation check, by the fresh reviewer with its own 74 faults (also kept outside this repository) | 72 of 74 detected. Two survived every suite: staleness measured from `startedAt` instead of `updatedAt`, and an added check that `answeredInRound` equals `roundId`. The mock feed returns one value for each pair, so no test could tell them apart. `test/foundry/MintPass.feedFields.t.sol` was added for this and fails on both (20,000 runs pass on the real contract). The same run showed that `tokenURI` escaping and the shape of the ABI are checked only by `yarn test`, not by the Foundry suite |
 | `forge lint contracts/MintPass.sol` | 11 warnings, all patterns the contract uses on purpose: plain ETH sends, `block.timestamp`, `_mint` without a receiver callback, a revert inside a loop, one cast, one unused return value, two addresses not checked for zero |
 | `git merge-base --is-ancestor 38181a4 origin/master` | exit 1. `git show origin/master:contracts/MintPass.sol \| grep -c sinceOf` prints 0. `git ls-remote origin` shows `master` at `eb54741` |
 | `cast call` on the mainnet feed (block 26688208) | `description()` "ETH / USD", `decimals()` 8, `accessController()` zero, `phaseId()` 7. The current aggregator reports `minAnswer()` 1 and `maxAnswer()` 2^176 - 1. Answer 148577502865 |
@@ -71,7 +72,7 @@ Everything in this table I ran myself on 2026-12-22 on one machine: macOS 27.0.1
 
 ## 2. Findings
 
-23 findings are pinned by a passing test in this repository and 10 by a recorded command. None failed to reproduce, so none is dropped. Severity is for this contract and this configuration: critical means loss of buyer or payout funds or free unlimited passes, high means sales bricked forever or passes well below price, medium means bounded or recoverable, low means an edge-case surprise.
+23 findings are pinned by a passing test in this repository, 6 were re-run by command, and 4 are not reproduced from this repository (integration-2, integration-3, integration-10, deploy-12; see the end of this section). None was refuted, so none is dropped. Severity is for this contract and this configuration: critical means loss of buyer or payout funds or free unlimited passes, high means sales bricked forever or passes well below price, medium means bounded or recoverable, low means an edge-case surprise.
 
 By severity: 1 medium, 14 low, 18 info. By kind: 17 design risks, 11 tooling, 5 docs, 0 bugs.
 
@@ -153,7 +154,7 @@ No change is recommended for any of these. Each is here because it can never be 
 | money-4 | Sepolia prices contract creation far above mainnet | tooling | info | no-test-possible | none (a property of two live networks) | The mainnet dry run is the only gas reference. On deploy day check that `eth_config` on mainnet still reports no next fork |
 | deploy-11 | `deploy:fork` and `test:fork` ignore RPC URLs set in `.env` | tooling | info | reproduced | `findings.test.ts`: "deploy-11: yarn deploy:fork ignores the RPC URLs set in .env" and "deploy-11: yarn test:fork ignores the RPC URLs set in .env" | Export `MAINNET_RPC_URL` in the shell for the fork rehearsal, or accept that it uses the public default |
 | deploy-12 | Etherscan verification has never been run against the real API | tooling | info | no-test-possible | none (needs an Etherscan API key) | Verify the Sepolia rehearsal pass first. It sends no transaction and proves the key and the command |
-| deploy-13 | No CI workflow runs the tests on this branch | tooling | info | no-test-possible | none (absence of a workflow file) | On deploy day run `yarn test`, `yarn typecheck`, `yarn coverage`, `yarn test:fuzz`, `yarn check:bytecode` and `yarn test:fork` on the exact commit and compare with section 1 |
+| deploy-13 | No CI workflow runs the tests on this branch | tooling | info | no-test-possible | none (absence of a workflow file) | On deploy day run `yarn test`, `yarn typecheck`, `yarn test:fuzz`, `yarn test:fork`, `yarn coverage`, then `yarn hardhat compile --force` and `yarn check:bytecode` on the exact commit and compare with section 1. `yarn coverage` leaves instrumented artifacts behind (26,266 bytes of creation code instead of 11,618), so the hash line of section 1 is only right after a fresh compile. The deploy script recompiles by itself: a dry run straight after coverage printed the expected init code hash |
 
 ### Group D: before the apps and the gates point at mainnet
 
@@ -188,7 +189,7 @@ I read all 23 tests. Each asserts the behaviour its finding describes and passes
 - deploy-11 expands the `package.json` script line with `/bin/sh`, not with Yarn's own shell.
 - integration-4 shows the contract's half only: one payer funds 200 holders in one call.
 
-For the 10 without a test: money-4, money-5, deploy-10, deploy-13, integration-1 and integration-8 I re-ran (section 1). deploy-12 cannot be run without a key. integration-2 and integration-3 were demonstrated by the test author with the real voting rule and the real posting challenge against this build on a local chain; I read those sources and did not repeat the runs. integration-10 comes from reading the 5chan purchase branch.
+For the 10 without a test: money-4, money-5, deploy-10, deploy-13, integration-1 and integration-8 I re-ran (section 1). The other four are not reproduced from this repository. deploy-12 cannot be run without an Etherscan key. integration-2 and integration-3 were demonstrated by the test author with the real voting rule and the real posting challenge against this build on a local chain, from scratch files that are in no repository; I read those sources and did not repeat the runs. integration-10 comes from reading the 5chan purchase branch.
 
 ## 3. What becomes irreversible at deploy
 
@@ -276,7 +277,7 @@ The lens reviewers ran these checks on byte-identical scratch copies of the cont
 - The price is an exact ceiling: never below the USD price, never more than one wei above it. Re-run: the Foundry fuzz tests compare every quote with an independent reference, and the fork test checked the real feed.
 - No reachable overflow in the price maths for any answer a Chainlink aggregator can store.
 - The staleness rule is exact at the boundary: accepted at `updatedAt + maxStaleness`, refused one second later. Re-run: `testFuzz_staleness_boundary`.
-- Decimals are read on every call, and a swap of the aggregator behind the proxy is handled. The proxy has changed aggregator six times already; MintPass ignores round ids.
+- Decimals are read on every call, and a swap of the aggregator behind the proxy is handled. The proxy has changed aggregator six times already; MintPass ignores round ids and `startedAt` (pinned by `testFuzz_feed_onlyAnswerAndUpdatedAtAreRead`, added after the fresh review).
 - The current aggregator has no price ceiling that would freeze it above $10,000. Re-run: `maxAnswer()` is 2^176 - 1.
 - A low or near-zero answer gives nothing away: the quote rises and the purchase is refused unless the buyer sent that much.
 - Only Chainlink's transmitters move the answer and the feed is read through a static call, so a buyer cannot move the price or re-enter through it. Timing a purchase around an update gains at most the move between two updates.
@@ -338,7 +339,7 @@ Replacing a contract is cheap. A deployment estimated at 2,365,252 gas, about 0.
 
 ### What this review covered, and what it did not
 
-Covered: every line of a 211-line contract by five reviewers from different angles, each finding checked twice and pinned by a test or a command; 100% coverage; 48 fuzz tests at 20,000 runs; 13 invariants over 256,000 random calls; 45 of 45 seeded faults detected; the real Chainlink proxy on a fork; real Safes on a fork; the deploy script end to end on local chains; the compiler's known-bug list; OpenZeppelin's advisories.
+Covered: every line of a 211-line contract by five reviewers from different angles, each finding checked twice and pinned by a test or a command; 100% coverage; 48 fuzz tests at 20,000 runs; 13 invariants over 512 runs of at least 500 random calls; two mutation runs (45 of 45 and 72 of 74 seeded faults detected, with a test added for the 2 survivors); the real Chainlink proxy on a fork; real Safes on a fork; the deploy script end to end on local chains; the compiler's known-bug list; OpenZeppelin's advisories.
 
 Not covered, and it matters:
 
@@ -347,7 +348,7 @@ Not covered, and it matters:
 - **The tests define "correct".** The suites and invariants are the same reviewers' statement of what the contract should do. A wrong assumption shared by the contract and its tests would pass everything.
 - **No static analyser** beyond `forge lint`. Slither, Aderyn, Mythril, Halmos, Echidna and Medusa are not installed on the review machine and were not run.
 - **One machine and one toolchain**: macOS 27.0.1 on arm64, Node 26.12.1 (`.nvmrc` asks for 24.24.0), forge 1.10.1, Hardhat 2.29.1.
-- **Mocks where the real thing does not exist yet.** The invariant campaign uses a mock feed and mock payouts. The payout Safe that will actually be used has not been created. A live mainnet deployment and a real Etherscan verification have never been run from this repository.
+- **Mocks where the real thing does not exist yet.** The invariant campaign uses a mock feed and mock payouts. Which Safe becomes the payout is the maintainer's decision; the fork rehearsal with the planned one is recorded in `docs/launch-status.md`, not here. A live mainnet deployment and a real Etherscan verification have never been run from this repository.
 - **Unknown compiler and library bugs.** The known ones were checked. Bugs nobody has reported yet cannot be.
 
 ### What a paid review would add
@@ -388,7 +389,8 @@ Then:
 ## 7. Not verified
 
 - No transaction was sent to any public chain. The live send path and Etherscan verification have never been exercised.
-- The payout Safe that will be used does not exist yet. Other Safes were used by the reviewers on forks; I did not re-run those.
+- Which Safe will be the payout was not decided when this was written. Other Safes were used by the reviewers on forks; I did not re-run those. A fork rehearsal with the planned Safe was run separately (`docs/launch-status.md`).
+- Rows of section 1 that describe a check instead of giving its exact command are the author's evidence and cannot be re-run from this repository as written: the `cast call` and `cast rpc` rows, the block timestamps, the five-endpoint probe, the Sepolia code comparison, the feed-history recomputation and the compiler-bug recompile. `docs/launch-status.md` repeats the ones that matter for deploying, each with its exact command.
 - The lens reviewers' and verifiers' scratch tests were not re-run by me. I ran the repository's suites and the commands in section 1.
 - integration-2 and integration-3: I read the voting and challenge sources and did not repeat the runs. integration-10 comes from reading the 5chan purchase branch only. The Seedit client was not looked at.
 - The feed history was recomputed from the oracle reviewer's saved round data. I did not fetch the rounds again. The feed's 3,600 s heartbeat and 0.5% trigger are as reported by the reviewers from Chainlink's directory.
@@ -410,4 +412,4 @@ This review changed no test, no contract and no config. Seen along the way:
 - `yarn coverage` runs `test/MintPass.test.ts` only, so the findings tests are not part of the coverage figure.
 - `forge` is not pinned by Yarn. The suite was written and run against forge 1.10.1.
 - `.nvmrc` pins Node 24.24.0; this machine ran 26.12.1.
-- The comment at `MintPass.sol` lines 65-66 overstates what `MAX_PREPAID` limits. Changing it would change the bytecode's metadata hash, so correct the README instead.
+- The comment at `MintPass.sol` lines 65-66 overstates what `MAX_PREPAID` limits. Nothing is deployed yet, so this is a choice: correct the comment before deploying, which changes the metadata hash and therefore the pinned creation hash and every init code hash and needs the suites run again, or leave the reviewed source untouched and correct the README only. This review recommends the second: the reviewed bytes stay the deployed bytes.
