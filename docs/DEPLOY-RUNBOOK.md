@@ -404,13 +404,20 @@ gh pr checks 1381 --repo bitsocialnet/5chan --watch
 If 1381 was merged earlier, point 1382 at `master` instead and merge it there: `gh pr edit 1382 --repo bitsocialnet/5chan --base master`. After a squash merge of 1381, 1382 then conflicts with `master`. On the 1382 branch:
 
 ```sh
+git fetch origin pull/1381/head
+git merge-base --is-ancestor FETCH_HEAD HEAD && echo contained
+SQUASH=$(gh pr view 1381 --repo bitsocialnet/5chan --json mergeCommit --jq .mergeCommit.oid)
 git fetch origin
-git merge --no-edit -X ours origin/master
+git merge --no-edit $SQUASH~1
+git merge --no-edit -s ours $SQUASH
+git merge --no-edit origin/master
 git diff --stat origin/master HEAD
 git push
 ```
 
-The `diff --stat` must list four files: `src/lib/pass-deployment-id.ts`, its test, `src/lib/pubsub-voter.ts` and `scripts/load-perf/startup-bytes-budget.json`.
+Expected: the second line prints `contained`. If it prints nothing, 1382 lacks the last commits of 1381, and the merge with `-s ours` would drop them without a word: run `git merge --no-edit FETCH_HEAD` right after that line, then go on. The merge with `-s ours` records the squash commit as merged and keeps this branch's files, which already contain all of 1381. Do not use `git merge -X ours origin/master` here: in the rehearsal it brought the off-sale answers back into `src/views/faq/faq.tsx` without reporting a conflict.
+
+The `diff --stat` must list 45 files: the 35 locale files, `src/lib/pass-deployment-id.ts`, `src/lib/pubsub-voter.ts`, `src/views/pass/pass.tsx`, `src/views/pass-auth/pass-auth.tsx`, `src/views/faq/faq.tsx`, four test files (of the deployment id and of those three pages) and `scripts/load-perf/startup-bytes-budget.json`. 1382 also deletes the texts of the site without a pass on sale, which is why it touches the locale files.
 
 Release 5chan. The production build must not set `VITE_PASS_DEPLOYMENT`: it overrides the default, and no test catches that. So check the published app: open `https://5chan.app/#/pass`, see both plans with prices, press Pay, compare the contract address the wallet shows with `$PASS5`, and reject.
 
@@ -489,7 +496,7 @@ git commit -m "chore(directory-vote): set the pass address in the bundled voting
 corepack yarn sync:directories
 ```
 
-Expected: the `diff --stat` lists eight files only, the manifest, `src/views/faq/faq.tsx`, `README.md`, `public/llms-full.txt` and four test files; `sync:directories` prints `Vendored vote criteria already up to date (65 contests)`. If it prints `Mirrored vote criteria` instead, GitHub still serves the old file or the address differs: run `git checkout src/data/5chan-directory-criteria.jsonc`, wait five minutes and run it again. A failed download only prints a warning, so look for the line. Then, as one line, so that nothing is pushed if a check fails:
+Expected: the `diff --stat` lists nine files only, the manifest, `src/views/faq/faq.tsx`, `src/lib/directory-vote-contest-id.ts`, `README.md`, `public/llms-full.txt` and four test files; `sync:directories` prints `Vendored vote criteria already up to date (65 contests)`. If it prints `Mirrored vote criteria` instead, GitHub still serves the old file or the address differs: run `git checkout src/data/5chan-directory-criteria.jsonc`, wait five minutes and run it again. A failed download only prints a warning, so look for the line. Then, as one line, so that nothing is pushed if a check fails:
 
 ```sh
 git diff --exit-code src/data/5chan-directory-criteria.jsonc && corepack yarn exec vitest run && gh pr edit 1383 --base master && git push && gh pr ready 1383
@@ -605,7 +612,7 @@ Seedit's pull requests form a stack: 952 (the purchase page), draft 954 (Gold on
    gh pr ready 955
    ```
 
-   Expected: `sync:directories` prints `Mirrored seedit-directory-criteria.jsonc (11 contests)`; if it prints `Could not mirror`, the download failed and the old file was kept, so run it again. The counts are `0` and `1`. The last lines of the suite must show no `failed` (2,173 passed and 8 skipped in the rehearsal). One `not ok` block from `scripts/visual-qa` earlier in the output is known and does not fail the run. The suite includes one test that fails while the gate is the placeholder, and one that fails if the Gold on sale and the Gold that gates votes differ. Merge 955 when its checks pass, and release Seedit.
+   Expected: `sync:directories` prints `Mirrored seedit-directory-criteria.jsonc (11 contests)`; if it prints `Could not mirror`, the download failed and the old file was kept, so run it again. The counts are `0` and `1`. The last lines of the suite must show no `failed` (2,200 passed and 8 skipped in the rehearsal). One `not ok` block from `scripts/visual-qa` earlier in the output is known and does not fail the run. The suite includes one test that fails while the gate is the placeholder, and one that fails if the Gold on sale and the Gold that gates votes differ. Merge 955 when its checks pass, and release Seedit.
 
    From this release, directory pages say that Seedit Gold holders can vote, tallies start at zero, and votes order each directory's page. With the Gold of step 7, vote on one directory page and see from a second browser that the vote is counted. No vote was cast on Seedit before this one, on any network.
 
