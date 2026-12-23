@@ -472,7 +472,7 @@ Merge only when all of this is true:
 
 - step 7 passed for the 5chan Pass, and a 5chan release that sells it is out (9.2). Otherwise voters are told they need a pass they cannot buy;
 - the seeders have joined the new contests (9.4);
-- the public mainnet endpoints still serve state 216,300 blocks back today: run the command of row V4 in [launch-status.md](launch-status.md) again. The apps' vote endpoints and the seeders' sample value come from that list, and an endpoint that now refuses old state makes votes fail to verify for whoever asks it;
+- the public mainnet endpoints still serve state 216,300 blocks back today: run the command of row V4 in [launch-status.md](launch-status.md) again. It reads `$RPC` and `$SAFE`, which step 9.1 does not set: in a new terminal run `export RPC=<your mainnet RPC URL>` and `export SAFE=<the payout address of step 2>` first. The apps' vote endpoints and the seeders' sample value come from that list, and an endpoint that now refuses old state makes votes fail to verify for whoever asks it;
 - every other copy of the manifest has the same values: the generator script the manifest's description names is not in the `lists` repository, and a separate voting site may hold its own copy. One differing character gives different topics with no error on either side;
 - you accept how 5chan orders boards on mainnet (step 0, decision 6).
 
