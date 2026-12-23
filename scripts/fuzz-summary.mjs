@@ -12,9 +12,11 @@ const fields = handler.abi
   .find((entry) => entry.type === "function" && entry.name === "summary")
   .outputs[0].components.map((component) => component.name);
 
-// forge runs `afterInvariant` once more for the last run to collect its logs, so that run's
-// line is written twice.
-const lines = [...new Set(readFileSync(file, "utf8").split("\n").filter(Boolean))];
+// forge runs `afterInvariant` once more at the end, for a run it has already reported, to collect
+// that run's logs: the last line repeats an earlier one. Only that line is dropped. Two different
+// runs can end with equal counters, so equal lines anywhere else are both counted.
+const written = readFileSync(file, "utf8").split("\n").filter(Boolean);
+const lines = written.indexOf(written.at(-1)) < written.length - 1 ? written.slice(0, -1) : written;
 const runs = lines.map((line) => {
   const words = line.slice(2).match(/.{64}/g).map((word) => BigInt(`0x${word}`));
   if (words.length !== fields.length) throw new Error(`expected ${fields.length} fields, got ${words.length}`);
