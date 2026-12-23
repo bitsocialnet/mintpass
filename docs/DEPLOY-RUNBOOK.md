@@ -104,7 +104,7 @@ Expected:
 
 If the `node` line or a checksum differs, the contract or its build changed after the review. Stop and find out why. Write down the commit hash that `git log` printed.
 
-5. Set the values used below. Use a mainnet RPC endpoint you trust. The Safe is the one decided in step 0; copy its address from the Safe app, do not retype it.
+5. Set the values used below. Use a mainnet RPC endpoint you trust. `SAFE` is the payout of the pass you are working on. The address below is the planned Safe; if step 0 settled on another one, copy that address from the Safe app in its place, here and in step 7, and do not retype it. With one Safe per pass, set `SAFE` again before the second pass's commands in steps 3 to 7 and run the four checks below for each Safe. Every command passes `PAYOUT_ADDRESS=$SAFE` to the script, so what `echo $SAFE` prints is what gets deployed.
 
    ```sh
    export MAINNET_RPC_URL=<your mainnet RPC URL>
@@ -207,7 +207,7 @@ B=$(cast receipt $TX blockNumber --rpc-url $MAINNET_RPC_URL)
 jq --arg tx "$TX" --argjson b "$B" '.status="deployed"|.txHash=$tx|.blockNumber=$b' $F > $F.new && mv $F.new $F
 ```
 
-Then run the four lines above again.
+Then run the four lines above again. The record only shows that a contract with these constructor values is at the address; step 6.1 is what proves that the transaction carried the reviewed bytes, so do not skip it for a recovered deployment.
 
 ## 6. Check what is on chain (10 minutes each)
 
@@ -258,7 +258,7 @@ Then run the four lines above again.
 
 ## 7. Buy one real pass (20 minutes each). Real money.
 
-Do this in a second terminal that never held the deployer key. Copy the address from the first terminal (`echo $PASS`) and set it there together with the RPC URL and the Safe:
+Do this in a second terminal that never held the deployer key. Copy the address from the first terminal (`echo $PASS`) and set it there together with the RPC URL and the Safe this pass was deployed with (the planned one below, or the one you used in step 5):
 
 ```sh
 export PASS=<address printed in step 5>
@@ -632,7 +632,7 @@ If all six items are done on one day, the release in item 1 can be skipped: one 
 
 Nothing in a deployed MintPass can be repaired. If a defect is found, if the price feed is retired or misreports (oracle-1, oracle-3), or if sales were ended by mistake, the remedy is a second deployment. Write down who decides before the first sale; it should take the same people who control the payout Safe.
 
-1. **Deploy the replacement** with this runbook. `deploy/config.ts` needs a new deployment key, because the script refuses a pass that already has a record. Extend the `DeploymentKey` type and the pinned list in `test/config.test.ts` in the same change. The checksum of `deploy/config.ts` in step 2 then changes; the init code hashes stay the same only if name, symbol, payout, feed, staleness, plans and the contract code do. If the contract itself is changed, the `node` line and the first checksum of step 2 change as well: review the new build and pin its values before deploying.
+1. **Deploy the replacement** with steps 2 to 8 of this runbook, in a new clone in a new folder (step 2 clones into `~/mintpass-deploy`, which exists by then), with `D` and `DEPLOYMENT` set to the new key. Step 2's check that there is no `deployments` folder does not apply: the records of the first passes are there and must stay, so in step 3 run `rm deployments/*-hardhat.*` in place of `rm -r deployments`. `deploy/config.ts` needs a new deployment key, because the script refuses a pass that already has a record. Extend the `DeploymentKey` type and the pinned list in `test/config.test.ts` in the same change. The checksum of `deploy/config.ts` in step 2 then changes; the init code hashes stay the same only if name, symbol, payout, feed, staleness, plans and the contract code do. If the contract itself is changed, the `node` line and the first checksum of step 2 change as well: review the new build and pin its values before deploying.
 2. **Re-issue the passes that were paid for.** The old contract's `Purchased` logs list every purchase with its holder and plan:
 
    ```sh
@@ -641,7 +641,9 @@ Nothing in a deployed MintPass can be repaired. If a defect is found, if the pri
 
    Public endpoints refuse long block ranges. Use an endpoint with an access key, or repeat the command with `--from-block` and `--to-block` in steps the endpoint allows. The Events tab of the contract on Etherscan is the fallback.
 
-   For each holder, the payout Safe calls `purchase(holder, planId)` on the new contract with the quote plus a margin, for example 20%: the value is fixed when the owners sign, and the price can move before the transaction is executed. The price and the excess both return to the Safe in the same transaction, so it only needs to hold the value during the call, and a re-issue costs gas only. Each one is a Safe transaction with the threshold of signatures, so batch them. Re-issued passes get new token ids and a new `sinceOf`, and their length is a whole number of plans. A reviewing agent ran this once on a fork through the planned Safe's own `execTransaction`: about 188,000 gas with the exact quote and 196,000 with twice the quote, nothing left the Safe but gas. It is not a row of the status table.
+   Decide first which purchases to honour. After a price error (oracle-3) the logs include the purchases made at the wrong price: compare each `paidWei` with what the plan cost at that block, and leave out the ones the replacement is meant to undo. Then work out what each remaining holder is owed: `expiresAt(tokenId)` on the old contract, less the time of the purchases you left out, is when their pass should end. One `purchase` gives one plan, at most three years, so a holder who renewed needs several purchases to get back to their expiry, up to the ten-year limit.
+
+   For each holder, the payout Safe calls `purchase(holder, planId)` on the new contract, as many times as that holder needs, with the quote plus a margin, for example 20%: the value is fixed when the owners sign, and the price can move before the transaction is executed. The price and the excess both return to the Safe in the same transaction, so it only needs to hold the value during the call, and a re-issue costs gas only. Each one is a Safe transaction with the threshold of signatures, so batch them. Re-issued passes get new token ids and a new `sinceOf`, and their length is a whole number of plans, so a holder ends up with at least the time they had left, not exactly it. A reviewing agent ran this once on a fork through the planned Safe's own `execTransaction`: about 188,000 gas with the exact quote and 196,000 with twice the quote, nothing left the Safe but gas. It is not a row of the status table.
 3. **Voting.** Change the gate contract in the criteria manifest. That gives every contest a new topic, so votes start again. The criteria can combine two contracts with an `any` rule if both must count for a time. This was not run.
 4. **Captcha-free posting.** Replace the address in each board's challenge settings. To accept both contracts for a time, add a second pass entry and give all three entries `exclude` rules that name the other two. This follows from how `exclude` works and was not run.
 5. **Apps.** Release with the new deployment id. Clients on older releases keep selling the old contract until they update, and the old contract cannot be switched off unless the payout hands its role to an address that can neither be paid nor call `proposePayout`, which ends its sales for good (money-1). That address has to call `acceptPayout` itself, so it must be a contract written for this; proposing a dead address changes nothing. Decide that separately.
