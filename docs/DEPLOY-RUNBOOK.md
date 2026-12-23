@@ -405,21 +405,24 @@ If 1381 was merged earlier, point 1382 at `master` instead and merge it there: `
 
 ```sh
 git fetch origin pull/1381/head
-git merge-base --is-ancestor FETCH_HEAD HEAD && echo contained
+git merge-base --is-ancestor FETCH_HEAD HEAD && echo contained || git merge --no-edit FETCH_HEAD
 SQUASH=$(gh pr view 1381 --repo bitsocialnet/5chan --json mergeCommit --jq .mergeCommit.oid)
 git fetch origin
 git merge --no-edit $SQUASH~1
 git merge --no-edit -s ours $SQUASH
 git merge --no-edit origin/master
 git diff --stat origin/master HEAD
+```
+
+Expected: the `merge-base` line prints `contained`. If 1382 lacks the last commits of 1381, that line merges them instead, because the merge with `-s ours` further down would drop them without a word; should that merge stop on a conflict, resolve it before going on. The merge with `-s ours` records the squash commit as merged and keeps this branch's files, which already contain all of 1381. Do not use `git merge -X ours origin/master` here: in the rehearsal it brought the on-sale/off-sale switch and an old test back into `src/views/faq/` without reporting a conflict.
+
+The `diff --stat` must list 45 files: the 35 locale files, `src/lib/pass-deployment-id.ts`, `src/lib/pubsub-voter.ts`, `src/views/pass/pass.tsx`, `src/views/pass-auth/pass-auth.tsx`, `src/views/faq/faq.tsx`, four test files (of the deployment id and of those three pages) and `scripts/load-perf/startup-bytes-budget.json`. 1382 also deletes the texts of the site without a pass on sale, which is why it touches the locale files. Push only when the list matches:
+
+```sh
 git push
 ```
 
-Expected: the second line prints `contained`. If it prints nothing, 1382 lacks the last commits of 1381, and the merge with `-s ours` would drop them without a word: run `git merge --no-edit FETCH_HEAD` right after that line, then go on. The merge with `-s ours` records the squash commit as merged and keeps this branch's files, which already contain all of 1381. Do not use `git merge -X ours origin/master` here: in the rehearsal it brought the off-sale answers back into `src/views/faq/faq.tsx` without reporting a conflict.
-
-The `diff --stat` must list 45 files: the 35 locale files, `src/lib/pass-deployment-id.ts`, `src/lib/pubsub-voter.ts`, `src/views/pass/pass.tsx`, `src/views/pass-auth/pass-auth.tsx`, `src/views/faq/faq.tsx`, four test files (of the deployment id and of those three pages) and `scripts/load-perf/startup-bytes-budget.json`. 1382 also deletes the texts of the site without a pass on sale, which is why it touches the locale files.
-
-Release 5chan. The production build must not set `VITE_PASS_DEPLOYMENT`: it overrides the default, and no test catches that. So check the published app: open `https://5chan.app/#/pass`, see both plans with prices, press Pay, compare the contract address the wallet shows with `$PASS5`, and reject.
+Release 5chan. Once 1382 is merged, a blank `VITE_PASS_DEPLOYMENT` no longer takes the pass off sale; the way back is to revert that merge and release again. The production build must not set `VITE_PASS_DEPLOYMENT`: it overrides the default, and no test catches that. So check the published app: open `https://5chan.app/#/pass`, see both plans with prices, press Pay, compare the contract address the wallet shows with `$PASS5`, and reject.
 
 Released this way, 5chan sells passes but votes still count the test pass. The pass page already says the pass is for directory voting, so do 9.3 to 9.5 the same day.
 
@@ -546,7 +549,7 @@ Seedit's pull requests form a stack: 952 (the purchase page), draft 954 (Gold on
    gh pr ready 954
    ```
 
-   Expected: the merge has no conflicts, the counts are `0` and `1`, and both tests of the file pass. One of them fails on purpose while the placeholder is in the file. Changing the base before the push makes the push start the full checks. Merge 954 when they pass, and release Seedit. The production build must not set `VITE_GOLD_DEPLOYMENT`: it overrides the default and no test catches that. So check the published app: open `https://seedit.app/#/gold`, see both plans with prices, start a payment, compare the contract address the wallet shows with `$GOLD`, and reject.
+   Expected: the merge has no conflicts, the counts are `0` and `1`, and both tests of the file pass. One of them fails on purpose while the placeholder is in the file. Changing the base before the push makes the push start the full checks. Merge 954 when they pass, and release Seedit. Once 954 is merged, a blank `VITE_GOLD_DEPLOYMENT` no longer takes Gold off sale; the way back is to revert that merge and release again. The production build must not set `VITE_GOLD_DEPLOYMENT`: it overrides the default and no test catches that. So check the published app: open `https://seedit.app/#/gold`, see both plans with prices, start a payment, compare the contract address the wallet shows with `$GOLD`, and reject.
 
    From this release Gold is on sale. Directory pages still say that voting is not open, and accounts on the older built-in wallet read that Gold is not sold for them yet (decision 8).
 
@@ -612,7 +615,7 @@ Seedit's pull requests form a stack: 952 (the purchase page), draft 954 (Gold on
    gh pr ready 955
    ```
 
-   Expected: `sync:directories` prints `Mirrored seedit-directory-criteria.jsonc (11 contests)`; if it prints `Could not mirror`, the download failed and the old file was kept, so run it again. The counts are `0` and `1`. The last lines of the suite must show no `failed` (2,200 passed and 8 skipped in the rehearsal). One `not ok` block from `scripts/visual-qa` earlier in the output is known and does not fail the run. The suite includes one test that fails while the gate is the placeholder, and one that fails if the Gold on sale and the Gold that gates votes differ. Merge 955 when its checks pass, and release Seedit.
+   Expected: `sync:directories` prints `Mirrored seedit-directory-criteria.jsonc (11 contests)`; if it prints `Could not mirror`, the download failed and the old file was kept, so run it again. The counts are `0` and `1`. The last lines of the suite must show no `failed` (2,201 passed and 8 skipped in the rehearsal). One `not ok` block from `scripts/visual-qa` earlier in the output is known and does not fail the run. The suite includes one test that fails while the gate is the placeholder, and one that fails if the Gold on sale and the Gold that gates votes differ. Merge 955 when its checks pass, and release Seedit.
 
    From this release, directory pages say that Seedit Gold holders can vote, tallies start at zero, and votes order each directory's page. With the Gold of step 7, vote on one directory page and see from a second browser that the vote is counted. No vote was cast on Seedit before this one, on any network.
 
