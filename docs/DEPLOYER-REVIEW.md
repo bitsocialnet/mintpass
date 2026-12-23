@@ -175,7 +175,7 @@ Nothing here is fixed by deploying. All of it can be changed afterwards.
 
 | Id | Title | Kind | Severity | Status | Test | Recommended action |
 |---|---|---|---|---|---|---|
-| money-5 | README figures are stale | docs | info | no-test-possible | none | Update `README.md` line 154: 145,025 and 76,348 gas, 9,787 bytes. The test count on line 87 was corrected on this branch |
+| money-5 | README figures are stale | docs | info | no-test-possible | none | Update `README.md` line 154: 145,025 and 76,348 gas, 9,787 bytes. Done on this branch after the review, as was the test count on line 87 |
 | deploy-10 | Statements in the docs that are false on this branch | docs | info | no-test-possible | none | Fix `docs/LAUNCH.md` lines 9, 10, 65 and 112 in the change that names the commit to deploy |
 
 ### Does each test show its finding?
@@ -408,7 +408,7 @@ Then:
 
 This review changed no test, no contract and no config. Seen along the way:
 
-- `README.md` lines 154, 164 and 165 and `docs/LAUNCH.md` lines 9, 10, 65, 83, 92 and 112 need the corrections named in section 2. The line numbers are those of `docs/LAUNCH.md` when this was written; since then its status list and its mainnet deploy steps were replaced by pointers to `launch-status.md` and `DEPLOY-RUNBOOK.md`, which removed all six lines.
+- `README.md` lines 164 and 165 and `docs/LAUNCH.md` lines 9, 10, 65, 83, 92 and 112 need the corrections named in section 2; `README.md` line 154 was corrected on this branch afterwards. The line numbers are those of `docs/LAUNCH.md` when this was written; since then its status list and its mainnet deploy steps were replaced by pointers to `launch-status.md` and `DEPLOY-RUNBOOK.md`, which removed all six lines.
 - `scripts/deploy.ts` would be safer if it printed the commit, a dirty flag and the creation bytecode hash, refused a code-less payout on mainnet, called `quote()` and `sinceOf` in its checks, and failed on an underfunded deployer before writing the record. The manual steps in section 2 cover each of these until then.
 - The test workflow is merged into this branch but is still its own pull request against `master`, and it does not run `yarn check:bytecode`.
 - With forge 1.10.1 a failed handler check in the invariant campaign is reported as `failed to set up invariant testing environment: call reverted` on `invariant_01`, with zero runs. It is a contract finding, not a broken environment; the README says where the reason is printed.

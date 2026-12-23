@@ -133,7 +133,7 @@ A real deploy writes `deployments/<deployment>-<network>.json` and an `.args.js`
 
 If a run stops while the record is still `broadcasting`, only the deployer's transaction with the recorded nonce can put a contract at the recorded address. Another pass deployed from the same key takes that nonce too, as does this pass sent with other values. So neither code at the address nor a matching name is enough; the script's refusal message spells out the cases:
 
-- The nonce is used and the address holds this pass deployed with every recorded value: `name()`, `symbol()`, `priceFeed()`, `maxStaleness()` and `plans()` match the record's `constructorArgs`, and so does the initial payout. The payout can be rotated after deploying, so the initial payout is the `previousPayout` of the contract's first `PayoutChanged` event, or `payout()` if there is none. That is the deployment. Keep the record.
+- The nonce is used and the address holds this pass deployed with every recorded value: `name()`, `symbol()`, `priceFeed()`, `maxStaleness()` and `plans()` match the record's `constructorArgs`, and so does the initial payout. The payout can be rotated after deploying, so the initial payout is the `previousPayout` of the contract's first `PayoutChanged` event, or `payout()` if there is none. That is the deployment. Keep the record. Matching values do not show which build was deployed, so before you use the address, check that its transaction carried the reviewed bytes ([docs/DEPLOY-RUNBOOK.md](docs/DEPLOY-RUNBOOK.md), step 6.1).
 - The nonce is used and the address has no code, holds another contract, or holds this pass deployed with any other value, such as another initial payout: this deploy can never land. Delete the record and deploy again.
 - The nonce is not used yet: the deploy can still land. Wait for it, or use up the nonce with a 0 ETH transfer from the deployer to itself at that nonce, and delete the record once that transfer is mined. Deploying the other pass from the same key also uses that nonce.
 
@@ -151,7 +151,7 @@ These numbers come from `yarn gas`, which runs on the in-process network with a 
 | `proposePayout` | 47,742 |
 | `acceptPayout` | 28,291 |
 
-The real Chainlink proxy adds about 5.5k gas per purchase. The fork test measured 144,769 for a first mint and 76,193 for a renewal, both with refund. Runtime bytecode is 9,488 bytes, under the 24,576-byte limit.
+The real Chainlink proxy adds about 5.5k gas per purchase. The fork test measured 145,025 for a first mint and 76,348 for a renewal, both with refund. Runtime bytecode is 9,787 bytes, under the 24,576-byte limit.
 
 ## Risks
 
