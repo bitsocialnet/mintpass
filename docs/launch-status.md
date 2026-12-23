@@ -67,7 +67,7 @@ Pull request 952 is the Gold purchase page and 953 directory voting, built on 95
 | --- | --- | --- | --- | --- |
 | S1 | The Gold branch type-checks (952 at `84e1e2c9`) | `corepack yarn type-check` | exit 0 | pass |
 | S2 | Its unit suite passes | `corepack yarn test run` | 229 files passed, 1 skipped; 2,025 tests passed, 8 skipped | pass |
-| S3 | GitHub's checks pass on 952 | `gh pr checks 952 --repo bitsocialnet/seedit` | at `84e1e2c9`: 9 pass, CodeRabbit skipped, and `Test Mac (Apple Silicon)` pending: GitHub cancelled its first attempt without running a step (`The job was not acquired by Runner of type hosted even after multiple attempts`); the re-run asked for at 13:20 UTC on 2026-12-23 had no runner yet at 13:33 UTC | pass for 9 of 10; one job has not run |
+| S3 | GitHub's checks pass on 952 | `gh pr checks 952 --repo bitsocialnet/seedit` | at `84e1e2c9`: 9 pass, CodeRabbit skipped, and `Test Mac (Apple Silicon)` shown as failed: GitHub cancelled it twice without running a step (`The job was not acquired by Runner of type hosted even after multiple attempts`), the second time at 13:35 UTC on 2026-12-23 after one re-run | pass for 9 of 10; one job has not run |
 | S4 | The voting branch type-checks (953 at `9bfa9271`, with 952 merged in) | `corepack yarn type-check` | exit 0 | pass |
 | S5 | Its unit suite passes | `corepack yarn test run` | 245 files passed, 1 skipped; 2,162 tests passed, 8 skipped | pass |
 | S6 | On draft 954 (`58ae0d9c`) the only failing test is the placeholder guard | `corepack yarn test run` | 2,023 passed, 8 skipped, 1 failed: `DEFAULT_GOLD_DEPLOYMENT_ID > is the deployed Seedit Gold contract, not the zero-address placeholder` (run by the agent that made the head and again by its reviewer) | waiting: fails on purpose until the address is set (runbook step 9.8) |
@@ -193,7 +193,7 @@ Seen while doing this work and left alone on purpose. Each needs its own change.
 - `scripts/sync-directories.js` only warns when a download fails and keeps the old file.
 - Squash-merging one pull request of the Seedit stack makes the next one conflict with `master`. The runbook says to use merge commits.
 - `scripts/visual-qa/tests/check.test.mjs`, on `master`, is written for Node's own test runner, and the unit suite loads it too. There one of its sub-tests prints `not ok` (`The "file" argument must be of type string`) without failing the run.
-- The Apple Silicon job of Seedit's test workflow was cancelled by GitHub for lack of a runner in several runs, the one on the current head of 952 included (row S3). Re-run it from the pull request's Checks tab before merging 952.
+- The Apple Silicon job of Seedit's test workflow was cancelled by GitHub for lack of a runner in several runs, the one on the current head of 952 included, twice (row S3). Re-run it from the pull request's Checks tab before merging 952.
 
 ### Other
 
