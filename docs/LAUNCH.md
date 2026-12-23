@@ -71,7 +71,7 @@ These steps need no Safe on mainnet and can be done now.
 
 [DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md) replaces the steps that were here: pre-flight, fork rehearsal, deployer key, dry run, deploy, on-chain checks, Etherscan verification, one real purchase and the deployment records, each with its exact command and what it must print. Do not follow an older copy of this section: its dry-run command had no `DRY_RUN=1`, and its deploy command put the key on the command line.
 
-The script refuses to deploy the same pass twice. A mistake in the parameters cannot be fixed afterwards; it needs a new deployment.
+The script refuses to deploy a pass again only when it finds that pass's record in its own checkout, so both deployments come from the one clean clone the runbook sets up (deploy-4). A mistake in the parameters cannot be fixed afterwards; it needs a new deployment.
 
 ## 4. After deployment
 

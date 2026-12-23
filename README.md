@@ -106,17 +106,17 @@ On every compile, solc prints one warning about transient storage. It comes from
 Parameters live in `deploy/config.ts`: names, symbols, plans, feed addresses and staleness bounds. The deploy script reads the deployer key only from `DEPLOYER_PRIVATE_KEY`.
 
 > [!IMPORTANT]
-> The deploy script is a dry run unless you set `DRY_RUN=0`.
+> The deploy script is a dry run unless you set `DRY_RUN=0`. It also loads `.env`, so write `DRY_RUN=1` in every dry run: a `DRY_RUN=0` left there by a rehearsal would make it a real deployment.
 
 ```sh
 # Dry run. Reads the live feed, simulates the constructor, estimates gas and cost, sends nothing.
-DEPLOYMENT=5chan-pass PAYOUT_ADDRESS=0x... yarn deploy --network mainnet
+DEPLOYMENT=5chan-pass PAYOUT_ADDRESS=0x... DRY_RUN=1 yarn deploy --network mainnet
 
 # Full rehearsal on a local mainnet fork: deploy, post-deploy checks and a smoke purchase.
 DEPLOYMENT=seedit-gold PAYOUT_ADDRESS=0x... DRY_RUN=0 yarn deploy:fork
 
-# Real deployment.
-DEPLOYMENT=5chan-pass PAYOUT_ADDRESS=0x... DRY_RUN=0 DEPLOYER_PRIVATE_KEY=0x... yarn deploy --network mainnet
+# Real deployment: follow docs/DEPLOY-RUNBOOK.md. The key is read from DEPLOYER_PRIVATE_KEY in the environment; do not type it into a command.
+DEPLOYMENT=5chan-pass PAYOUT_ADDRESS=0x... DRY_RUN=0 yarn deploy --network mainnet
 yarn hardhat verify --network mainnet --constructor-args deployments/5chan-pass-mainnet.args.js <address>
 ```
 

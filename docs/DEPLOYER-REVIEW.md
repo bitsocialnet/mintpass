@@ -89,7 +89,7 @@ Test files: `test/foundry/Findings.t.sol` (Foundry), `test/findings.test.ts` (Ha
 
 **A1, deploy-1.** The reviewed contract is the one at `38181a4`, which is on the `pass-since` branch and not on `master`. `docs/LAUNCH.md` line 9 says the contract is on `master`. The deploy script prints no commit, and its eight post-deploy checks pass for a build without `sinceOf`. Deploying from `master` out of habit would create a permanent contract without `sinceOf`, and nothing would say so. Do this:
 
-1. Decide which commit is the mainnet contract and write its hash into `docs/LAUNCH.md` section 3. Merging the `pass-since` branch is your decision. This review covers only the contract at `38181a4`.
+1. Decide which commit is the mainnet contract and write its hash down, as step 2 of [DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md) does. Merging the `pass-since` branch is your decision. This review covers only the contract at `38181a4`.
 2. Deploy from a clean checkout of that commit: `git status --short` prints nothing and `git rev-parse HEAD` prints the hash you wrote down.
 3. Before sending, run `yarn hardhat compile --force` and the `node -e` line from section 1. It must print `9787 11618 0x1b7253d8fca67ea602291d74464959b477bf41ab015756da763bf68ae29a1ee7`. The hash covers every compiled source file byte for byte, comments included, plus the compiler settings. If it differs, stop and find out why.
 4. The script prints an `init code hash` line (creation bytecode plus constructor arguments). For the same payout it should be the same in the fork rehearsal, the mainnet dry run and the live run. A verifier saw that; I did not repeat the comparison.
@@ -115,11 +115,11 @@ If you change it: `deploy/config.ts` line 36 and the comment above it, `test/con
 1. `cast code <payout> --rpc-url <mainnet>` must not print `0x`.
 2. `cast call <payout> "getOwners()(address[])" --rpc-url <mainnet>` and `cast call <payout> "getThreshold()(uint256)" --rpc-url <mainnet>` must print the owners and threshold you expect.
 3. Paste the address in checksummed form, copied from the Safe itself and not retyped.
-4. After deploying, read `payout()` from the contract and do LAUNCH steps 3.7 and 3.8 (compare the values, buy one pass, see the payment arrive in the Safe) before announcing anything.
+4. After deploying, read `payout()` from the contract and do runbook steps 6.2 and 7 (compare the values, buy one pass, see the payment arrive in the Safe) before announcing anything.
 
 Later: make the script refuse a code-less payout on mainnet.
 
-**A4, deploy-2.** The script treats anything except `DRY_RUN=0` as a dry run, and it loads `.env`. The dry-run command in `docs/LAUNCH.md` line 92 does not set `DRY_RUN`. If the `.env` you deploy from still holds `DRY_RUN=0` and a key from the Sepolia rehearsal, that command sends a real mainnet deployment. A value on the command line wins over `.env`, so write `DRY_RUN=1` in every dry-run command. Pass `DRY_RUN=0` and the key on the command line for the live run only, and keep both out of `.env`. I did not read any `.env` file, so check yours.
+**A4, deploy-2.** The script treats anything except `DRY_RUN=0` as a dry run, and it loads `.env`. The dry-run command in `docs/LAUNCH.md` line 92 does not set `DRY_RUN`. If the `.env` you deploy from still holds `DRY_RUN=0` and a key from the Sepolia rehearsal, that command sends a real mainnet deployment. A value on the command line wins over `.env`, so write `DRY_RUN=1` in every dry-run command. Pass `DRY_RUN=0` on the command line for the live run only, give the key to that one terminal without typing it into a command (runbook step 4), and keep both out of `.env`. I did not read any `.env` file, so check yours.
 
 ### Group B: permanent once deployed, accept on purpose
 
@@ -331,7 +331,7 @@ The lens reviewers ran these checks on byte-identical scratch copies of the cont
 
 **In dollars, little, and it is bounded by design.** The contract forwards each payment to the payout in the same transaction and sends the excess back to the payer. It holds no sale money, so there is no balance for anyone to drain. That removes the kind of loss most audits are bought to prevent. What can go wrong in money terms:
 
-- Proceeds go to a wrong payout address. That is an operator mistake at deployment or at a handover, not a contract defect, and LAUNCH step 3.8 (buy one pass, see it arrive) bounds it at one sale.
+- Proceeds go to a wrong payout address. That is an operator mistake at deployment or at a handover, not a contract defect, and runbook step 7 (buy one pass, see it arrive) bounds it at one sale.
 - A buyer pays and the pass does not behave as promised. The money is in the payout Safe and can be returned by hand. One purchase is $30 or $60. Ten years, the most an address can hold, cost $210 to $300.
 - Passes sell too cheaply, or sales stop. No money leaves anyone. The loss is revenue not collected until a replacement is deployed.
 
@@ -408,7 +408,7 @@ Then:
 
 This review changed no test, no contract and no config. Seen along the way:
 
-- `README.md` lines 164 and 165 and `docs/LAUNCH.md` lines 9, 10, 65, 83, 92 and 112 need the corrections named in section 2; `README.md` line 154 was corrected on this branch afterwards. The line numbers are those of `docs/LAUNCH.md` when this was written; since then its status list and its mainnet deploy steps were replaced by pointers to `launch-status.md` and `DEPLOY-RUNBOOK.md`, which removed all six lines.
+- `README.md` lines 164 and 165 and `docs/LAUNCH.md` lines 9, 10, 65, 83, 92 and 112 need the corrections named in section 2; `README.md` line 154 was corrected on this branch afterwards. The line numbers are those of `docs/LAUNCH.md` when this was written; since then its status list and its mainnet deploy steps were replaced by pointers to `launch-status.md` and `DEPLOY-RUNBOOK.md`, which removed five of the six. The sixth, on the script refusing a second deploy, was corrected in place (deploy-4).
 - `scripts/deploy.ts` would be safer if it printed the commit, a dirty flag and the creation bytecode hash, refused a code-less payout on mainnet, called `quote()` and `sinceOf` in its checks, and failed on an underfunded deployer before writing the record. The manual steps in section 2 cover each of these until then.
 - The test workflow is merged into this branch but is still its own pull request against `master`, and it does not run `yarn check:bytecode`.
 - With forge 1.10.1 a failed handler check in the invariant campaign is reported as `failed to set up invariant testing environment: call reverted` on `invariant_01`, with zero runs. It is a contract finding, not a broken environment; the README says where the reason is printed.
