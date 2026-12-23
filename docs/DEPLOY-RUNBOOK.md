@@ -322,7 +322,7 @@ Then go back to the first terminal and repeat steps 5 to 7 for the second pass. 
 export D=seedit-gold
 ```
 
-and continue with the deploy command of step 5. Do not run `export D=5chan-pass` again. Expected differences: name `"Seedit Gold"`, symbol `"SGOLD"`, record `deployments/seedit-gold-mainnet.json`, deployer nonce 1, a different address from the first pass, and in 6.1 the seedit-gold init code hash.
+and continue with the deploy command of step 5. Do not run `export D=5chan-pass` again. With one Safe per pass, `echo $SAFE` must now print the second pass's Safe, the one its rehearsal and dry run used and whose four checks of step 2 you ran; if it prints the first, set `SAFE` again as in step 2 before you deploy. Expected differences: name `"Seedit Gold"`, symbol `"SGOLD"`, record `deployments/seedit-gold-mainnet.json`, deployer nonce 1, a different address from the first pass, and in 6.1 the seedit-gold init code hash.
 
 ## 8. Record the deployments (15 minutes)
 
@@ -479,7 +479,7 @@ Draft `bitsocialnet/5chan` 1383 updates the copy of the manifest that 5chan ship
 cd ~/5chan-launch
 gh pr checkout 1383
 git fetch origin
-git merge -X theirs origin/master
+git merge --no-edit -X theirs origin/master
 git diff --stat origin/master HEAD
 sed -i '' "s/0x0000000000000000000000000000000000000000/$PASS5/" src/data/5chan-directory-criteria.jsonc
 git commit -m "chore(directory-vote): set the pass address in the bundled voting manifest" src/data/5chan-directory-criteria.jsonc
@@ -641,7 +641,7 @@ Nothing in a deployed MintPass can be repaired. If a defect is found, if the pri
 
    Public endpoints refuse long block ranges. Use an endpoint with an access key, or repeat the command with `--from-block` and `--to-block` in steps the endpoint allows. The Events tab of the contract on Etherscan is the fallback.
 
-   Decide first which purchases to honour. After a price error (oracle-3) the logs include the purchases made at the wrong price: compare each `paidWei` with what the plan cost at that block, and leave out the ones the replacement is meant to undo. Then work out what each remaining holder is owed: `expiresAt(tokenId)` on the old contract, less the time of the purchases you left out, is when their pass should end. One `purchase` gives one plan, at most three years, so a holder who renewed needs several purchases to get back to their expiry, up to the ten-year limit.
+   Decide first which purchases to honour. After a price error (oracle-3) the logs include the purchases made at the wrong price: compare each `paidWei` with what the plan cost at that block, and leave out the ones the replacement is meant to undo. Then work out when each remaining holder's pass should end. If you honour all of a holder's purchases, that is `expiresAt(tokenId)` on the old contract. If you left some out, replay the ones you honour in block order with the contract's own rule: each purchase adds its plan's length to the later of the expiry so far and the timestamp of its block. Do not subtract the excluded time from the old expiry: that takes time from a later purchase when the excluded pass had already lapsed before it. One `purchase` gives one plan, at most three years, so a holder who renewed needs several purchases to get back to their expiry, up to the ten-year limit.
 
    For each holder, the payout Safe calls `purchase(holder, planId)` on the new contract, as many times as that holder needs, with the quote plus a margin, for example 20%: the value is fixed when the owners sign, and the price can move before the transaction is executed. The price and the excess both return to the Safe in the same transaction, so it only needs to hold the value during the call, and a re-issue costs gas only. Each one is a Safe transaction with the threshold of signatures, so batch them. Re-issued passes get new token ids and a new `sinceOf`, and their length is a whole number of plans, so a holder ends up with at least the time they had left, not exactly it. A reviewing agent ran this once on a fork through the planned Safe's own `execTransaction`: about 188,000 gas with the exact quote and 196,000 with twice the quote, nothing left the Safe but gas. It is not a row of the status table.
 3. **Voting.** Change the gate contract in the criteria manifest. That gives every contest a new topic, so votes start again. The criteria can combine two contracts with an `any` rule if both must count for a time. This was not run.
