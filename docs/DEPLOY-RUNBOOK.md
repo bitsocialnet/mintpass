@@ -422,7 +422,7 @@ The `diff --stat` must list 45 files: the 35 locale files, `src/lib/pass-deploym
 git push
 ```
 
-Release 5chan. Once 1382 is merged, a blank `VITE_PASS_DEPLOYMENT` no longer takes the pass off sale; the way back is to revert that merge and release again. The production build must not set `VITE_PASS_DEPLOYMENT`: it overrides the default, and no test catches that. So check the published app: open `https://5chan.app/#/pass`, see both plans with prices, press Pay, compare the contract address the wallet shows with `$PASS5`, and reject.
+Release 5chan. Once 1382 is merged, a blank `VITE_PASS_DEPLOYMENT` no longer takes the pass off sale; the way back is to revert that merge and release again. That revert takes the pass contract out of the app, not only the sale: `#/pass/auth` then says there is no pass to log in with, so a holder can no longer log in with a Token and PIN on a new device or after logging out, and cannot vote there. A device that is already logged in keeps signing votes with its stored Token and PIN (read in the code, not run). After 9.5 use the revert only if that is acceptable; it is the login of step 0, decision 5. The production build must not set `VITE_PASS_DEPLOYMENT`: it overrides the default, and no test catches that. So check the published app: open `https://5chan.app/#/pass`, see both plans with prices, press Pay, compare the contract address the wallet shows with `$PASS5`, and reject.
 
 Released this way, 5chan sells passes but votes still count the test pass. The pass page already says the pass is for directory voting, so do 9.3 to 9.5 the same day.
 
