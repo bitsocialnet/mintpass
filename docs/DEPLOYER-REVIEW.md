@@ -68,7 +68,7 @@ Everything in this table I ran myself on 2026-12-22 on one machine: macOS 27.0.1
 | New: OpenZeppelin Contracts security advisories (`gh api`) | 20 published. The newest is from 2025-07-17 and was fixed in 5.4.0. None is open for `@openzeppelin/contracts` 5.6.1, which is the latest release |
 | New: scratch test, the payout buys passes for a holder (plain address as payout) | Pass. The payout's balance is unchanged after an exact and an overpaid purchase, so re-issuing passes from the payout costs gas only |
 | New: comment-only edit of the contract in a scratch copy | The creation bytecode hash changes while the code without the metadata trailer stays identical. The pinned hash therefore only matches a byte-identical source |
-| `which slither aderyn myth halmos echidna medusa` | None installed. No static analyser other than `forge lint` was run |
+| `which slither aderyn myth halmos echidna medusa` | None installed. No static analyser other than `forge lint` was run during the review. Slither and Aderyn were run afterwards, on 2026-12-24: [STATIC-ANALYSIS.md](STATIC-ANALYSIS.md) |
 
 ## 2. Findings
 
@@ -350,7 +350,7 @@ Not covered, and it matters:
 - **No independent human.** Every reviewer, verifier and test author was an AI agent, and all from one model family. Their blind spots are likely to be shared. Agreement between them is weaker evidence than agreement between unrelated reviewers.
 - **No formal verification.** The invariants were tested on random sequences, not proved for all sequences.
 - **The tests define "correct".** The suites and invariants are the same reviewers' statement of what the contract should do. A wrong assumption shared by the contract and its tests would pass everything.
-- **No static analyser** beyond `forge lint`. Slither, Aderyn, Mythril, Halmos, Echidna and Medusa are not installed on the review machine and were not run.
+- **No static analyser** beyond `forge lint` during the review. Slither and Aderyn were run afterwards, on 2026-12-24, and none of their results was judged a defect ([STATIC-ANALYSIS.md](STATIC-ANALYSIS.md)). Mythril, Halmos, Echidna and Medusa are not installed on the review machine and were not run.
 - **One machine and one toolchain** for everything in section 1: macOS 27.0.1 on arm64, Node 26.12.1 (`.nvmrc` asks for 24.24.0), forge 1.10.1, Hardhat 2.29.1. The only other run is the GitHub one named under deploy-13: Ubuntu 22.04, Node 24.24.0, forge 1.11.0.
 - **Mocks where the real thing does not exist yet.** The invariant campaign uses a mock feed and mock payouts. Which Safe becomes the payout is the maintainer's decision; the fork rehearsal with the planned one is recorded in `docs/launch-status.md`, not here. A live mainnet deployment and a real Etherscan verification have never been run from this repository.
 - **Unknown compiler and library bugs.** The known ones were checked. Bugs nobody has reported yet cannot be.
@@ -371,7 +371,7 @@ Nine days remain, across the holidays. A firm audit cannot be booked, done, answ
 
 ### Cheaper options
 
-1. **Free static analysers.** Slither and Aderyn on the pinned commit: an hour or two. Expect mostly the by-design patterns `forge lint` already reports. Worth doing because it is evidence from a different tool.
+1. **Free static analysers.** Slither and Aderyn on the pinned commit: an hour or two. Expect mostly the by-design patterns `forge lint` already reports. Worth doing because it is evidence from a different tool. Done on 2026-12-24: [STATIC-ANALYSIS.md](STATIC-ANALYSIS.md).
 2. **A hosted automated scanner.** Cheap, but it is the same kind of evidence this review already has. If used, pick one that is not built on the same model family.
 3. **A short fixed-scope review by one independent auditor.** Scope: `contracts/MintPass.sol` at the pinned commit, the configuration values, and the accepted risks in this document. Two to three days. From the guides above, low thousands of dollars up to about $10,000.
 4. **A public review period.** Post the contract and this document and offer a small reward for a valid finding. It costs nothing unless something is found.
@@ -381,7 +381,7 @@ Nine days remain, across the holidays. A firm audit cannot be booked, done, answ
 Before deploying:
 
 1. Group A of section 2 is done, and what is deployed is the pinned build.
-2. Slither and Aderyn have been run on that commit and every result read. Anything that is not one of the by-design patterns stops the deployment until it is understood.
+2. Slither and Aderyn have been run on that commit and every result read. Anything that is not one of the by-design patterns stops the deployment until it is understood. **Met on 2026-12-24** for the build that merging pull requests 45, 46 and 48 gives: 75 Slither results and 24 Aderyn instances, each read twice, none judged a defect ([STATIC-ANALYSIS.md](STATIC-ANALYSIS.md)). Runbook step 2, items 3 and 4, confirm that the deploy commit is that build.
 3. The README keeps its statement that the contract has had no external audit, and links this document.
 4. A replacement plan is written down before the first sale: who decides, how the voting criteria and the posting challenge are pointed at a new contract, and how passes are re-issued from the `Purchased` logs. The voting criteria can combine rules with `any`, so two contracts can count side by side. Whether the posting challenge can list two contracts was not checked.
 

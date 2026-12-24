@@ -6,7 +6,7 @@ This file is public. Keep signer names, signer addresses and private arrangement
 
 The commands are for zsh or bash on macOS. No command block contains a comment, so every line can be pasted as it is. Words in angle brackets, such as `<key>`, are values you fill in.
 
-Hands-on time: about two and a half hours for steps 1 to 8, one to two hours more for the analysers of step 2, and about three hours for step 9, spread over two releases of each app.
+Hands-on time: about two and a half hours for steps 1 to 8 and about three hours for step 9, spread over two releases of each app.
 
 Every deploy, rehearsal and dry-run command below passes `DRY_RUN` explicitly and sets `DOTENV_CONFIG_PATH=/dev/null`, so nothing is read from a `.env` file. A `.env` holding `DRY_RUN=0` and an old key turns the dry-run command of the README into a live deploy (deploy-2). The checks of step 2 run in a clone that has no `.env`.
 
@@ -27,12 +27,12 @@ Everything else here can be repeated: dry runs, fork rehearsals, Etherscan verif
 
 ## 0. Decisions (made 2026-12-24)
 
-The maintainer made these decisions on 2026-12-24. Decision 6 is still open, and so are three conditions of the review, listed at the end of this section.
+The maintainer made these decisions on 2026-12-24. Decision 6 is still open, and so are two conditions of the review, listed at the end of this section.
 
 1. **Payout: one Safe for both passes, `0x442A54b2AFEe1db441Df5aA825059d663c96AA6E`.** It is the Safe that BSIP-13 names as the `.bso` fee recipient. Read from mainnet on 2026-12-22: it is a proxy of the canonical Safe 1.5.0 singleton and has executed 2 transactions. On 2026-12-24 it has 5 owners and a threshold of 4. The fork rehearsal of step 3 was run with it for both passes and the purchase was paid. With one Safe, the proceeds of the two passes are told apart only by each contract's `Purchased` events.
    - The deploy does not wait for the sixth key of the signer set that BSIP-13 describes. A key can be added at any time, and adding one does not change the Safe's address, so it does not affect the deployment. Until it is added, two unavailable keys leave 3, below the threshold: sales would continue, because a purchase only needs the Safe to accept ETH, but the proceeds could not be moved and the payout could not be handed on until a key came back.
 2. **`maxStaleness` stays 7,200 s** (oracle-2, note A2 of the review, which would have widened it by a small margin and calls both choices defensible). It is fixed for good at deployment. `deploy/config.ts` already holds 7,200 s, so there is nothing to do. The prepared patch for 90,000 s is deleted from the repository; its last copy is `scripts/launch/max-staleness-25h.patch` at commit `2f4ed54`.
-3. **No paid audit.** The contracts are deployed without a paid audit. If one ever has to change, a second version is deployed, the first is declared no longer supported, and the communities move to the new one. Section 6 of the review recommends deploying on schedule under six conditions. This runbook covers the first (steps 1 and 2: what is deployed is the pinned build) and the fourth (a replacement plan, "If a contract has to be replaced" below). The third, a link from the README to the review, is part of mintpass 48. The second and the fifth are not settled, and the fourth lacks a name: see "Still open" below.
+3. **No paid audit.** The contracts are deployed without a paid audit. If one ever has to change, a second version is deployed, the first is declared no longer supported, and the communities move to the new one. Section 6 of the review recommends deploying on schedule under six conditions. This runbook covers the first (steps 1 and 2: what is deployed is the pinned build) and the fourth (a replacement plan, "If a contract has to be replaced" below). The third, a link from the README to the review, is part of mintpass 48. The second, Slither and Aderyn, was met on 2026-12-24: see below. The fifth is not settled, and the fourth lacks a name: see "Still open" below.
 4. **The permanent properties are accepted.** Group B of section 2 and all of section 3 of the review list what can never be revisited: no image in the token metadata, fixed prices, no pause, no revocation, sales that end for good if the price feed is retired.
 
 Four more do not block the deploy. Each concerns one later step:
@@ -42,9 +42,10 @@ Four more do not block the deploy. Each concerns one later step:
 7. **What a Seedit vote decides: the behaviour of the pull requests is accepted** (step 9.8). With the mainnet manifest a directory page orders communities by votes and names the leader, and one confirmed vote is enough. The `/s/<code>` routes, subscriptions and defaults keep following the published list. Nobody is named to publish a new list when votes and list disagree, and a nominated community need not meet the hosting requirements of a listed one.
 8. **Seedit accounts on the older built-in wallet cannot buy Gold at the launch; accepted.** `bitsocialnet/seedit` 952 takes no payment from them: restoring such an account on another device gives it another address, and Gold cannot be moved. They read a notice instead of the purchase form. Which of the three ways to serve them follows is not chosen; they are in that pull request's description, with their costs.
 
-Still open before the deploy transaction (step 5). The decisions above waive none of them:
+Met on 2026-12-24: **Slither and Aderyn** on the deploy build, the second condition of section 6 of the review. The deploy commit does not exist until pull requests 45, 46 and 48 are merged; the tools ran on the build that merging them gives, and step 2, items 3 and 4, confirm that the deploy clone is that build. Slither 0.11.6 reported 75 results and Aderyn 0.6.8 reported 24. Each was read twice, and none was judged a defect of the contract: 20 are false positives and 79 are by design, style notes, or in code that is not deployed. [STATIC-ANALYSIS.md](STATIC-ANALYSIS.md) has every result with its verdict, and what was installed. Step 2, item 6 says what ties the deploy clone to that run.
 
-- **Slither and Aderyn** on the deploy commit (the second condition of section 6 of the review; step 2, item 6). Not run yet.
+Still open before the deploy transaction (step 5). The decisions above waive neither:
+
 - **The short independent review** that the fifth condition describes, for before the deploy if someone can do it in time and for January otherwise. It is neither booked nor waived. The review puts its cost at low thousands of dollars up to about $10,000. Decision 3 rules out a paid audit and does not name this review.
 - **Who may start a replacement.** The fourth condition asks for it in writing before the first sale. The answers of 2026-12-24 name nobody. "If a contract has to be replaced" suggests the people who control the payout Safe.
 
@@ -53,7 +54,7 @@ Still open before the deploy transaction (step 5). The decisions above waive non
 1. Merge the pull request that adds `sinceOf` to the contract (mintpass 45), then the test workflow (mintpass 46), then the pull request that adds the review, the Foundry suite and this file (mintpass 48). The contract on `master` before 45 is a different contract and was not reviewed (deploy-1). 48 is built on the other two, so it goes last.
 2. Of the app pull requests, `bitsocialnet/seedit` 952 can merge at any time: it ships with no contract address, so nothing is on sale. Do not merge `bitsocialnet/5chan` 1381 yet. Step 9.2 merges the address into it first, and it changes the pass login (decision 5).
 
-## 2. Pre-flight in a clean clone (25 minutes, plus the analysers)
+## 2. Pre-flight in a clean clone (25 minutes)
 
 A clean clone has no `.env`, no old deployment records and no uncommitted source. Both mainnet deployments must come from this one clone: the script's refusal to deploy a pass twice only sees the records in its own checkout (deploy-4). Foundry must be installed (`forge --version`; the review used 1.10.1).
 
@@ -113,7 +114,7 @@ If the `node` line or a checksum differs, the contract or its build changed afte
    ```
 
    Expected: code that is not `0x`; the Safe version (`"1.5.0"`); the threshold you expect (`4`); and exactly the owner addresses the signers hold. Before deploy day, have each signer confirm their own address in that list.
-6. Run Slither and Aderyn in this clone and read every result (one to two hours; the second condition of section 6 of the review). Neither is installed on the machine this runbook was written on, so no command for them was run here. Install them as their own READMEs say; their usual invocations from the clone root are `slither .` and `aderyn .`. Stop on any result that is not one of the by-design patterns `forge lint` already reports.
+6. Slither and Aderyn need no run here. They were run on 2026-12-24 on this build, the second condition of section 6 of the review, and no result was judged a defect ([STATIC-ANALYSIS.md](STATIC-ANALYSIS.md)). Items 3 and 4 tie this clone to that run: the hash of the creation bytecode and the checksum of `contracts/MintPass.sol` are those of the build that was analysed. If either differed you have already stopped, and a changed contract needs both tools run again before it is deployed.
 
 ## 3. Rehearse on a local fork (5 minutes)
 
