@@ -1,6 +1,6 @@
 # Deploy runbook: 5chan Pass and Seedit Gold on Ethereum mainnet
 
-Written 2026-12-22 and 2026-12-23 for the maintainer who deploys. [LAUNCH.md](LAUNCH.md) is the checklist. This file is the exact commands, in order, with what each one must print. [launch-status.md](launch-status.md) records which checks were run before the deploy and what they printed. [DEPLOYER-REVIEW.md](DEPLOYER-REVIEW.md) is the review; finding ids such as deploy-2 refer to it.
+Written 2026-12-22 and 2026-12-23 for the maintainer who deploys; step 0 records the decisions of 2026-12-24. [LAUNCH.md](LAUNCH.md) is the checklist. This file is the exact commands, in order, with what each one must print. [launch-status.md](launch-status.md) records which checks were run before the deploy and what they printed. [DEPLOYER-REVIEW.md](DEPLOYER-REVIEW.md) is the review; finding ids such as deploy-2 refer to it.
 
 This file is public. Keep signer names, signer addresses and private arrangements out of it.
 
@@ -25,42 +25,33 @@ Every deploy, rehearsal and dry-run command below passes `DRY_RUN` explicitly an
 
 Everything else here can be repeated: dry runs, fork rehearsals, Etherscan verification, draft pull requests, seeder settings, and board settings, because step 9.7 saves a board's current challenge list before replacing it.
 
-## 0. Decide first
+## 0. Decisions (made 2026-12-24)
 
-1. **Which Safe receives the proceeds.** The plan in LAUNCH.md is the Safe that BSIP-13 names as the `.bso` fee recipient, `0x442A54b2AFEe1db441Df5aA825059d663c96AA6E`. Read from mainnet on 2026-12-22: it is a proxy of the canonical Safe 1.5.0 singleton, has 5 owners and a threshold of 4, and has executed 2 transactions. The fork rehearsal of step 3 was run with it for both passes and the purchase was paid. Two things to settle between the signers:
-   - BSIP-13 describes a complete signer set of 6 keys with a threshold of 4. With 5 keys, two unavailable keys leave 3, below the threshold. Sales would continue, because a purchase only needs the Safe to accept ETH, but the proceeds could not be moved and the payout could not be handed on until a key came back. Deploy now, or after the sixth key is added. Adding a key does not change the Safe's address, so it does not affect the deployment.
-   - One Safe for both passes, or one each. With one, the proceeds of the two passes are told apart only by each contract's `Purchased` events.
-2. **`maxStaleness`: keep 7,200 s or widen to 90,000 s** (oracle-2, note A2 of the review, which would widen by a small margin and calls both choices defensible). It is fixed for good at deployment. To keep 7,200 s, do nothing. To widen, do step 1.2.
-3. **Deploy without an external audit, or wait.** Section 6 of the review recommends deploying on schedule under six conditions. This runbook covers the first (steps 1 and 2: what is deployed is the pinned build) and the fourth (a replacement plan, "If a contract has to be replaced" below; decide now who may start it). The third, a link from the README to the review, is part of mintpass 48. Two are yours before step 5: run Slither and Aderyn on the deploy commit (step 2, item 6), and book the short independent review the fifth condition describes, for before the deploy if someone can do it in time and for January otherwise.
-4. **Accept the permanent properties on purpose.** Group B of section 2 and all of section 3 of the review list what can never be revisited: no image in the token metadata, fixed prices, no pause, no revocation, sales that end for good if the price feed is retired. Read them once before step 5.
+The maintainer made these decisions on 2026-12-24. Decision 6 is still open, and so are three conditions of the review, listed at the end of this section.
 
-Four more decisions do not block the deploy. Each blocks one later step:
+1. **Payout: one Safe for both passes, `0x442A54b2AFEe1db441Df5aA825059d663c96AA6E`.** It is the Safe that BSIP-13 names as the `.bso` fee recipient. Read from mainnet on 2026-12-22: it is a proxy of the canonical Safe 1.5.0 singleton and has executed 2 transactions. On 2026-12-24 it has 5 owners and a threshold of 4. The fork rehearsal of step 3 was run with it for both passes and the purchase was paid. With one Safe, the proceeds of the two passes are told apart only by each contract's `Purchased` events.
+   - The deploy does not wait for the sixth key of the signer set that BSIP-13 describes. A key can be added at any time, and adding one does not change the Safe's address, so it does not affect the deployment. Until it is added, two unavailable keys leave 3, below the threshold: sales would continue, because a purchase only needs the Safe to accept ETH, but the proceeds could not be moved and the payout could not be handed on until a key came back.
+2. **`maxStaleness` stays 7,200 s** (oracle-2, note A2 of the review, which would have widened it by a small margin and calls both choices defensible). It is fixed for good at deployment. `deploy/config.ts` already holds 7,200 s, so there is nothing to do. The prepared patch for 90,000 s is deleted from the repository; its last copy is `scripts/launch/max-staleness-25h.patch` at commit `2f4ed54`.
+3. **No paid audit.** The contracts are deployed without a paid audit. If one ever has to change, a second version is deployed, the first is declared no longer supported, and the communities move to the new one. Section 6 of the review recommends deploying on schedule under six conditions. This runbook covers the first (steps 1 and 2: what is deployed is the pinned build) and the fourth (a replacement plan, "If a contract has to be replaced" below). The third, a link from the README to the review, is part of mintpass 48. The second and the fifth are not settled, and the fourth lacks a name: see "Still open" below.
+4. **The permanent properties are accepted.** Group B of section 2 and all of section 3 of the review list what can never be revisited: no image in the token metadata, fixed prices, no pause, no revocation, sales that end for good if the price feed is retired.
 
-5. **5chan's pass login** (before step 9.2). `bitsocialnet/5chan` 1381 replaces the login by an outside wallet's signature on `#/pass/auth` with a Token and PIN, and until a pass is on sale that page says there is none to log in with. Accept that, or have the wallet login kept beside it before 1381 merges. It is also why step 1.3 holds 1381 back until the pass is sold.
-6. **How 5chan orders boards once votes count the mainnet pass** (before step 9.5). From that merge on, a board's directory page orders boards by votes from the first vote: one vote puts a submitted board above every listed board that has no votes, and with no votes the first row of `/pol/`, `/biz/` and `/t/` changes, because the manual scores stop counting on that page. The `/x/` routes and the home page keep following the published lists. The description of `bitsocialnet/5chan` 1383 names the code for each of these. Accept that for the launch, or hold step 9.5 until votes also decide the route.
-7. **What a Seedit vote decides** (before step 9.8). With the mainnet manifest a directory page orders communities by votes and names the leader, and one confirmed vote is enough. The `/s/<code>` routes, subscriptions and defaults keep following the published list. Decide who publishes a new list when votes and list disagree, and whether a nominated community must meet the hosting requirements of a listed one; today it need not.
-8. **Seedit accounts on the older built-in wallet** (after the launch). `bitsocialnet/seedit` 952 takes no payment from them: restoring such an account on another device gives it another address, and Gold cannot be moved. They read a notice instead of the purchase form. The three ways to serve them, with their costs, are in that pull request's description.
+Four more do not block the deploy. Each concerns one later step:
 
-## 1. Merge before deploying (15 minutes; 25 with the patch)
+5. **5chan's pass login is a Token and PIN** (step 9.2). `bitsocialnet/5chan` 1381 replaces the login by an outside wallet's signature on `#/pass/auth` with a Token and PIN, and the wallet login is not kept beside it: a pass then needs no wallet to use, and it sits on a fresh address instead of the buyer's main wallet. Until a pass is on sale that page says there is none to log in with, which is why step 1.2 holds 1381 back until the pass is sold.
+6. **Open: how 5chan orders boards once votes count the mainnet pass** (before step 9.5). From that merge on, a board's directory page orders boards by votes from the first vote: one vote puts a submitted board above every listed board that has no votes, and with no votes the first row of `/pol/`, `/biz/` and `/t/` changes, because the manual scores stop counting on that page. The `/x/` routes and the home page keep following the published lists. The description of `bitsocialnet/5chan` 1383 names the code for each of these. Accept that for the launch, or hold step 9.5 until votes also decide the route. The answers of 2026-12-24 do not cover it.
+7. **What a Seedit vote decides: the behaviour of the pull requests is accepted** (step 9.8). With the mainnet manifest a directory page orders communities by votes and names the leader, and one confirmed vote is enough. The `/s/<code>` routes, subscriptions and defaults keep following the published list. Nobody is named to publish a new list when votes and list disagree, and a nominated community need not meet the hosting requirements of a listed one.
+8. **Seedit accounts on the older built-in wallet cannot buy Gold at the launch; accepted.** `bitsocialnet/seedit` 952 takes no payment from them: restoring such an account on another device gives it another address, and Gold cannot be moved. They read a notice instead of the purchase form. Which of the three ways to serve them follows is not chosen; they are in that pull request's description, with their costs.
+
+Still open before the deploy transaction (step 5). The decisions above waive none of them:
+
+- **Slither and Aderyn** on the deploy commit (the second condition of section 6 of the review; step 2, item 6). Not run yet.
+- **The short independent review** that the fifth condition describes, for before the deploy if someone can do it in time and for January otherwise. It is neither booked nor waived. The review puts its cost at low thousands of dollars up to about $10,000. Decision 3 rules out a paid audit and does not name this review.
+- **Who may start a replacement.** The fourth condition asks for it in writing before the first sale. The answers of 2026-12-24 name nobody. "If a contract has to be replaced" suggests the people who control the payout Safe.
+
+## 1. Merge before deploying (15 minutes)
 
 1. Merge the pull request that adds `sinceOf` to the contract (mintpass 45), then the test workflow (mintpass 46), then the pull request that adds the review, the Foundry suite and this file (mintpass 48). The contract on `master` before 45 is a different contract and was not reviewed (deploy-1). 48 is built on the other two, so it goes last.
-2. Only if decision 2 is to widen `maxStaleness`: apply the prepared patch in a separate clone, run every suite, and merge it.
-
-   ```sh
-   git clone https://github.com/bitsocialnet/mintpass.git ~/mintpass-staleness
-   cd ~/mintpass-staleness
-   corepack enable
-   yarn install --immutable
-   git switch -c codex/chore/max-staleness-25h
-   git apply scripts/launch/max-staleness-25h.patch
-   yarn test && yarn typecheck && yarn coverage && yarn test:fuzz
-   git commit -am "chore(deploy): widen the price staleness bound to 25 hours"
-   git push -u origin HEAD
-   gh pr create --fill
-   ```
-
-   Merge that pull request when its checks pass. The patch changes the value in `deploy/config.ts`, the three test files that pin it and one README line. One of those tests, the oracle-2 test in `test/foundry/Findings.t.sol`, is rewritten and renamed, because it pinned the two-hour behaviour; the new one fails for any bound below 25 hours. The compiled contract and its pinned hash stay the same, because the value is a constructor argument. What changes below: the checksum of `deploy/config.ts` in step 2 and the init code hashes in step 4. Both sets are listed there.
-3. Of the app pull requests, `bitsocialnet/seedit` 952 can merge at any time: it ships with no contract address, so nothing is on sale. Do not merge `bitsocialnet/5chan` 1381 yet. Step 9.2 merges the address into it first, and it changes the pass login (decision 5).
+2. Of the app pull requests, `bitsocialnet/seedit` 952 can merge at any time: it ships with no contract address, so nothing is on sale. Do not merge `bitsocialnet/5chan` 1381 yet. Step 9.2 merges the address into it first, and it changes the pass login (decision 5).
 
 ## 2. Pre-flight in a clean clone (25 minutes, plus the analysers)
 
@@ -100,11 +91,11 @@ Expected:
    8444692c3796acbccc409f78e990ceff6bee0aac1fc3b03bec4552ba533354a2  hardhat.config.ts
    ```
 
-   and the third is `57b26ac4c7797ece00347c223ea235aedeeccd5cc0ebd163292f43c93acb525c  deploy/config.ts` if `maxStaleness` stayed at 7,200 s, or `547556ee33ce4c7dd70a92f189e340f50b18d4ea2830f0805f01305f000372f1  deploy/config.ts` after the patch of step 1.2.
+   and the third is `57b26ac4c7797ece00347c223ea235aedeeccd5cc0ebd163292f43c93acb525c  deploy/config.ts`. That file holds `maxStaleness` 7,200 s (decision 2).
 
 If the `node` line or a checksum differs, the contract or its build changed after the review. Stop and find out why. Write down the commit hash that `git log` printed.
 
-5. Set the values used below. Use a mainnet RPC endpoint you trust. `SAFE` is the payout of the pass you are working on. The address below is the planned Safe; if step 0 settled on another one, copy that address from the Safe app in its place, here and in step 7, and do not retype it. With one Safe per pass, set `SAFE` again before the second pass's commands in steps 3 to 7 and run the four checks below for each Safe. Every command passes `PAYOUT_ADDRESS=$SAFE` to the script, so what `echo $SAFE` prints is what gets deployed.
+5. Set the values used below. Use a mainnet RPC endpoint you trust. `SAFE` is the payout of both passes (step 0, decision 1). Copy the address from the block below and do not retype it. Every command passes `PAYOUT_ADDRESS=$SAFE` to the script, so what `echo $SAFE` prints is what gets deployed.
 
    ```sh
    export MAINNET_RPC_URL=<your mainnet RPC URL>
@@ -121,7 +112,7 @@ If the `node` line or a checksum differs, the contract or its build changed afte
    cast call $SAFE 'getOwners()(address[])' --rpc-url $MAINNET_RPC_URL
    ```
 
-   Expected: code that is not `0x`; the Safe version (`"1.5.0"` for the Safe above); the threshold you expect (`4`); and exactly the owner addresses the signers hold. Before deploy day, have each signer confirm their own address in that list.
+   Expected: code that is not `0x`; the Safe version (`"1.5.0"`); the threshold you expect (`4`); and exactly the owner addresses the signers hold. Before deploy day, have each signer confirm their own address in that list.
 6. Run Slither and Aderyn in this clone and read every result (one to two hours; the second condition of section 6 of the review). Neither is installed on the machine this runbook was written on, so no command for them was run here. Install them as their own READMEs say; their usual invocations from the clone root are `slither .` and `aderyn .`. Stop on any result that is not one of the by-design patterns `forge lint` already reports.
 
 ## 3. Rehearse on a local fork (5 minutes)
@@ -134,7 +125,7 @@ env -u DEPLOYER_PRIVATE_KEY DOTENV_CONFIG_PATH=/dev/null FORK_URL=$MAINNET_RPC_U
 rm -r deployments
 ```
 
-Expected for each: `mode            LIVE` (it does send, but only to the local copy), `network         hardhat (local, mainnet parameters) chainId 31337`, an `init code hash` line, eight `check ... ok` lines and a last line `smoke purchase ... balanceOf(holder) = 1`. The smoke purchase shows that this address accepts the ETH a purchase sends. If it reverts, do not deploy with that payout. Note the two init code hashes: step 4 must print the same ones. The `rm` removes the local records the rehearsal wrote (`*-hardhat.*`, ignored by git).
+Expected for each: `mode            LIVE` (it does send, but only to the local copy), `network         hardhat (local, mainnet parameters) chainId 31337`, an `init code hash` line, eight `check ... ok` lines and a last line `smoke purchase ... balanceOf(holder) = 1`. The smoke purchase shows that this address accepts the ETH a purchase sends. If it reverts, do not deploy with that payout. The two init code hashes must be the ones in the table of step 4. Another hash here means a wrong payout or a changed build: stop before funding the deployer. The `rm` removes the local records the rehearsal wrote (`*-hardhat.*`, ignored by git).
 
 ## 4. Deployer key and dry run (15 minutes)
 
@@ -163,15 +154,14 @@ Expected for each: `mode            LIVE` (it does send, but only to the local c
    | `deployment` | `5chan-pass: "5chan Pass" (5PASS)` | `seedit-gold: "Seedit Gold" (SGOLD)` |
    | `payout` | the Safe, followed by `(a contract: it must accept plain ETH transfers)` | same |
    | `price feed` | `0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419 "ETH / USD", 8 decimals` | same |
-   | `feed answer` | the current ETH price, an age under an hour or so, `max 7200s` (or `max 90000s`), and no `WARNING` line | same |
+   | `feed answer` | the current ETH price, an age under an hour or so, `max 7200s`, and no `WARNING` line | same |
    | `plan 0` | `365 days for $30.00 = ... ETH now` | same |
    | `plan 1` | `1095 days for $60.00 = ... ETH now`, twice plan 0 | same |
    | `deployer` | your fresh address | same |
    | `deploy gas` | about 2,365,000 | about 2,365,000 |
-   | `init code hash`, `maxStaleness` 7,200 | `0xe2d916b857c1930b4625d5ea82b6a6b002c210f8de3aa0e8b9c7c0c1ce09e844` | `0x7e00f57054d504456cb41938fd2fe5380811104400b4634d48092eda4429c9ab` |
-   | `init code hash`, `maxStaleness` 90,000 | `0x90406855a58addb8eec21d07c310681a6525592d5c4e902ff036504a924aeebd` | `0xe6a06b3fc4dd161fe928062aec0b9b18206398839fdd75c7d1edc2d330381869` |
+   | `init code hash` | `0xe2d916b857c1930b4625d5ea82b6a6b002c210f8de3aa0e8b9c7c0c1ce09e844` | `0x7e00f57054d504456cb41938fd2fe5380811104400b4634d48092eda4429c9ab` |
 
-   The init code hash is the hash of the exact bytes the deploy transaction will carry: the compiled contract and the constructor values. The hashes above hold for the build of step 2 with the Safe above as payout. Another payout gives other hashes: then the hash of the fork rehearsal, the dry run and the live run must still be equal to each other, and you use that one in step 6. If the `payout` line does not say `a contract`, the address has no code on mainnet: stop (money-2).
+   The init code hash is the hash of the exact bytes the deploy transaction will carry: the compiled contract and the constructor values. The hashes above hold for the build of step 2 with the Safe of step 0 as payout and `maxStaleness` 7,200 s. They were computed again on 2026-12-24 from the compiled contract and these values, without the deploy script (row M17 of the status table). The fork rehearsal, the dry run and the live run must all print them. Any other hash means that the payout, another constructor value or the build differs: stop. If the `payout` line does not say `a contract`, the address has no code on mainnet: stop (money-2).
 
 ## 5. Deploy (5 minutes each). Irreversible.
 
@@ -181,7 +171,7 @@ Pick a time when fees are low. Deploy `5chan-pass`, do steps 6 and 7 for it, the
 export D=5chan-pass
 ```
 
-With one Safe per pass, `echo $SAFE` must print the Safe of the pass you are about to deploy, the one its rehearsal and dry run used. The second dry run of step 4 left it at the other pass's Safe, so set it again as in step 2 first. The script sends without asking.
+`echo $SAFE` must print `0x442A54b2AFEe1db441Df5aA825059d663c96AA6E`. The script sends without asking.
 
 The deploy command, the same for both passes:
 
@@ -237,7 +227,7 @@ Then run the four lines above again. The record only shows that a contract with 
    cast call $PASS 'quote(uint256)(uint256)' 1 --rpc-url $MAINNET_RPC_URL
    ```
 
-   Expected, in order: `"5chan Pass"`, `"5PASS"`, the Safe, the zero address, `0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419`, `7200` (or `90000 [9e4]`), `[(31536000 [3.153e7], 3000), (94608000 [9.46e7], 6000)]`, `true`, `0`, and the prices of the two plans in wei ($30 and $60 at the current feed price, the second exactly twice the first or one wei off). `cast` adds a rounded form in square brackets after numbers of 10,000 and above, for example `31536000 [3.153e7]`.
+   Expected, in order: `"5chan Pass"`, `"5PASS"`, the Safe, the zero address, `0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419`, `7200`, `[(31536000 [3.153e7], 3000), (94608000 [9.46e7], 6000)]`, `true`, `0`, and the prices of the two plans in wei ($30 and $60 at the current feed price, the second exactly twice the first or one wei off). `cast` adds a rounded form in square brackets after numbers of 10,000 and above, for example `31536000 [3.153e7]`.
 
    `sinceOf` answering `0` instead of reverting shows this is the build with `sinceOf` (deploy-1). The two `quote` calls are the only check that makes the new contract read the price feed (oracle-4).
 
@@ -256,11 +246,11 @@ Then run the four lines above again. The record only shows that a contract with 
    cast abi-encode 'constructor(string,string,address,address,uint256,(uint64,uint128)[])' "5chan Pass" 5PASS $SAFE 0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419 7200 '[(31536000,3000),(94608000,6000)]'
    ```
 
-   Upload the file as "Solidity (Standard-Json-Input)" with compiler `v0.8.30+commit.73712a01`, and paste the output of the second command, without its leading `0x`, as the constructor arguments. Use `90000` after the patch, and `"Seedit Gold" SGOLD` for the second pass.
+   Upload the file as "Solidity (Standard-Json-Input)" with compiler `v0.8.30+commit.73712a01`, and paste the output of the second command, without its leading `0x`, as the constructor arguments. Use `"Seedit Gold" SGOLD` for the second pass.
 
 ## 7. Buy one real pass (20 minutes each). Real money.
 
-Do this in a second terminal that never held the deployer key. Copy the address from the first terminal (`echo $PASS`) and set it there together with the RPC URL and the Safe this pass was deployed with (the planned one below, or the one you used in step 5):
+Do this in a second terminal that never held the deployer key. Copy the address from the first terminal (`echo $PASS`) and set it there together with the RPC URL and the payout Safe:
 
 ```sh
 export PASS=<address printed in step 5>
@@ -324,7 +314,7 @@ Then go back to the first terminal and repeat steps 5 to 7 for the second pass. 
 export D=seedit-gold
 ```
 
-and continue with the deploy command of step 5. Do not run `export D=5chan-pass` again. With one Safe per pass, `echo $SAFE` must now print the second pass's Safe, the one its rehearsal and dry run used and whose four checks of step 2 you ran; if it prints the first, set `SAFE` again as in step 2 before you deploy. Expected differences: name `"Seedit Gold"`, symbol `"SGOLD"`, record `deployments/seedit-gold-mainnet.json`, deployer nonce 1, a different address from the first pass, and in 6.1 the seedit-gold init code hash.
+and continue with the deploy command of step 5. Do not run `export D=5chan-pass` again. Expected differences: name `"Seedit Gold"`, symbol `"SGOLD"`, record `deployments/seedit-gold-mainnet.json`, deployer nonce 1, a different address from the first pass, and in 6.1 the seedit-gold init code hash.
 
 ## 8. Record the deployments (15 minutes)
 
@@ -472,7 +462,7 @@ Merge only when all of this is true:
 
 - step 7 passed for the 5chan Pass, and a 5chan release that sells it is out (9.2). Otherwise voters are told they need a pass they cannot buy;
 - the seeders have joined the new contests (9.4);
-- the public mainnet endpoints still serve state 216,300 blocks back today: run the command of row V4 in [launch-status.md](launch-status.md) again. It reads `$RPC` and `$SAFE`, which step 9.1 does not set: in a new terminal run `export RPC=<your mainnet RPC URL>` and `export SAFE=<the payout address of step 2>` first. The apps' vote endpoints and the seeders' sample value come from that list, and an endpoint that now refuses old state makes votes fail to verify for whoever asks it;
+- the public mainnet endpoints still serve state 216,300 blocks back today: run the command of row V4 in [launch-status.md](launch-status.md) again. It reads `$RPC` and `$SAFE`, which step 9.1 does not set: in a new terminal run `export RPC=<your mainnet RPC URL>` and `export SAFE=0x442A54b2AFEe1db441Df5aA825059d663c96AA6E` first. The apps' vote endpoints and the seeders' sample value come from that list, and an endpoint that now refuses old state makes votes fail to verify for whoever asks it;
 - every other copy of the manifest has the same values: the generator script the manifest's description names is not in the `lists` repository, and a separate voting site may hold its own copy. One differing character gives different topics with no error on either side;
 - you accept how 5chan orders boards on mainnet (step 0, decision 6).
 
@@ -643,9 +633,9 @@ If all six items are done on one day, the release in item 1 can be skipped: one 
 
 ## If a contract has to be replaced
 
-Nothing in a deployed MintPass can be repaired. If a defect is found, if the price feed is retired or misreports (oracle-1, oracle-3), or if sales were ended by mistake, the remedy is a second deployment. Write down who decides before the first sale; it should take the same people who control the payout Safe.
+Nothing in a deployed MintPass can be repaired. If a defect is found, if the price feed is retired or misreports (oracle-1, oracle-3), or if sales were ended by mistake, the remedy is a second deployment. That is the plan of step 0, decision 3: the replacement is deployed, the first contract is declared no longer supported, and the communities move to the new one. Write down who decides before the first sale; it should take the same people who control the payout Safe.
 
-1. **Deploy the replacement** with steps 2 to 8 of this runbook, in a new clone in a new folder (step 2 clones into `~/mintpass-deploy`, which exists by then), with `D` and `DEPLOYMENT` set to the new key. Step 2's check that there is no `deployments` folder does not apply: the records of the first passes are there and must stay, so in step 3 run `rm deployments/*-hardhat.*` in place of `rm -r deployments`. `deploy/config.ts` needs a new deployment key, because the script refuses a pass that already has a record. Extend the `DeploymentKey` type and the pinned list in `test/config.test.ts` in the same change. The checksum of `deploy/config.ts` in step 2 then changes; the init code hashes stay the same only if name, symbol, payout, feed, staleness, plans and the contract code do. If the contract itself is changed, the `node` line and the first checksum of step 2 change as well: review the new build and pin its values before deploying.
+1. **Deploy the replacement** with steps 2 to 8 of this runbook, in a new clone in a new folder (step 2 clones into `~/mintpass-deploy`, which exists by then), with `D` and `DEPLOYMENT` set to the new key. Step 2's check that there is no `deployments` folder does not apply: the records of the first passes are there and must stay, so in step 3 run `rm deployments/*-hardhat.*` in place of `rm -r deployments`. `deploy/config.ts` needs a new deployment key, because the script refuses a pass that already has a record. Extend the `DeploymentKey` type and the pinned list in `test/config.test.ts` in the same change. The checksum of `deploy/config.ts` in step 2 then changes; the init code hashes stay the same only if name, symbol, payout, feed, staleness, plans and the contract code do. If the contract itself is changed, the `node` line and the first checksum of step 2 change as well: review the new build and pin its values before deploying. The init code hashes of step 4 hold only for the first two passes. For a replacement, compute the expected ones with the command of row M17 in [launch-status.md](launch-status.md) and the replacement's constructor values, and use those in steps 4 and 6. If the payout changes, replace the address in steps 2, 5 and 7 as well.
 2. **Re-issue the passes that were paid for.** The old contract's `Purchased` logs list every purchase with its holder and plan:
 
    ```sh
@@ -656,7 +646,7 @@ Nothing in a deployed MintPass can be repaired. If a defect is found, if the pri
 
    Decide first which purchases to honour. After a price error (oracle-3) the logs include the purchases made at the wrong price: compare each `paidWei` with what the plan cost at that block, and leave out the ones the replacement is meant to undo. Then work out when each remaining holder's pass should end. If you honour all of a holder's purchases, that is `expiresAt(tokenId)` on the old contract. If you left some out, replay the ones you honour in block order with the contract's own rule: each purchase adds its plan's length to the later of the expiry so far and the timestamp of its block. Read a block's timestamp with `cast block <number> -f timestamp --rpc-url $MAINNET_RPC_URL`. Do not subtract the excluded time from the old expiry: that never gives a later date than the replay and often an earlier one, so it takes paid time from the holder. One `purchase` gives one plan, at most three years, so a holder who renewed needs several purchases to get back to their expiry, up to the ten-year limit.
 
-   For each holder, the payout Safe calls `purchase(holder, planId)` on the new contract, as many times as that holder needs, with the quote plus a margin, for example 20%: the value is fixed when the owners sign, and the price can move before the transaction is executed. The price and the excess both return to the Safe in the same transaction, so it only needs to hold the value during the call, and a re-issue costs gas only. Each one is a Safe transaction with the threshold of signatures, so batch them. Re-issued passes get new token ids and a new `sinceOf`, and their length is a whole number of plans, so a holder ends up with at least the time they had left, not exactly it. A reviewing agent ran this once on a fork through the planned Safe's own `execTransaction`: about 188,000 gas with the exact quote and 196,000 with twice the quote, nothing left the Safe but gas. It is not a row of the status table.
+   For each holder, the payout Safe calls `purchase(holder, planId)` on the new contract, as many times as that holder needs, with the quote plus a margin, for example 20%: the value is fixed when the owners sign, and the price can move before the transaction is executed. The price and the excess both return to the Safe in the same transaction, so it only needs to hold the value during the call, and a re-issue costs gas only. Each one is a Safe transaction with the threshold of signatures, so batch them. Re-issued passes get new token ids and a new `sinceOf`, and their length is a whole number of plans, so a holder ends up with at least the time they had left, not exactly it. A reviewing agent ran this once on a fork through this Safe's own `execTransaction`: about 188,000 gas with the exact quote and 196,000 with twice the quote, nothing left the Safe but gas. It is not a row of the status table.
 3. **Voting.** Change the gate contract in the criteria manifest. That gives every contest a new topic, so votes start again. The criteria can combine two contracts with an `any` rule if both must count for a time. This was not run.
 4. **Captcha-free posting.** Replace the address in each board's challenge settings. To accept both contracts for a time, add a second pass entry and give all three entries `exclude` rules that name the other two. This follows from how `exclude` works and was not run.
 5. **Apps.** Release with the new deployment id. Clients on older releases keep selling the old contract until they update, and the old contract cannot be switched off unless the payout hands its role to an address that can neither be paid nor call `proposePayout`, which ends its sales for good (money-1). That address has to call `acceptPayout` itself, so it must be a contract written for this; proposing a dead address changes nothing. Decide that separately.

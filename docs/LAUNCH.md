@@ -8,13 +8,17 @@ This file is public. Keep signer names, signer addresses and any private arrange
 
 [launch-status.md](launch-status.md) is the status table: one row per claim, with the command that proves it. [DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md) has the exact commands for the deploy, the checks after it, and the steps that point the apps at the new contracts.
 
-## Decisions still open
+## Decisions
 
-- **Which Safe receives the proceeds.** The plan is the same Safe that BSIP-13 names as the `.bso` fee recipient. Confirm between the signers before deploying. The payout can be handed over later (`proposePayout` then `acceptPayout`), but only by the current payout, so a Safe must sign the handover.
-- **External audit.** The contract has not had one. Decide whether to launch without it.
-- **A pass BSIP.** BSIP-18 already defines what a gate contract must satisfy. A separate BSIP for the purchase interface and the `balanceOf` expiry rule waits until after the first mainnet deployment.
+Made on 2026-12-24. Step 0 of [DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md) has all of them, with what is still open.
+
+- **Which Safe receives the proceeds.** One Safe for both passes, the Safe that BSIP-13 names as the `.bso` fee recipient: `0x442A54b2AFEe1db441Df5aA825059d663c96AA6E`. The payout can be handed over later (`proposePayout` then `acceptPayout`), but only by the current payout, so a Safe must sign the handover.
+- **External audit.** The contract has not had one, and it launches without a paid audit. If a contract ever has to change, a second version is deployed and the first is declared no longer supported.
+- **A pass BSIP** (still open). BSIP-18 already defines what a gate contract must satisfy. A separate BSIP for the purchase interface and the `balanceOf` expiry rule waits until after the first mainnet deployment.
 
 ## 1. Create the payout Safe
+
+The payout Safe of both passes exists: its address is under "Decisions" above. Do not create another one for the launch. This section stays as the way to create and test a Safe, for example for a later payout handover.
 
 A Safe is a wallet contract that needs several owners to sign before it does anything. It is created once at [app.safe.global](https://app.safe.global). Its address never changes; owners and the threshold can be changed later by the owners.
 
