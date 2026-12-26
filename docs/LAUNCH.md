@@ -6,21 +6,19 @@ This file is public. Keep signer names, signer addresses and any private arrange
 
 ## Where things stand
 
-- [x] Contract, tests and deploy script are on `master`.
-- [ ] PR 31 (save the deployment record before sending the deploy transaction) merged.
-- [ ] Payout Safe exists (see step 1). **Blocks every mainnet deployment.**
-- [ ] 5chan Pass deployed and verified.
-- [ ] Seedit Gold deployed and verified.
-- [x] mintpass.org deployed (PR 29).
-- [ ] 5chan and Seedit sell the pass and read it for voting.
+[launch-status.md](launch-status.md) is the status table: one row per claim, with the command that proves it. [DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md) has the exact commands for the deploy, the checks after it, and the steps that point the apps at the new contracts.
 
-## Decisions still open
+## Decisions
 
-- **Which Safe receives the proceeds.** The plan is the same Safe that BSIP-13 names as the `.bso` fee recipient. Confirm between the signers before deploying. The payout can be handed over later (`proposePayout` then `acceptPayout`), but only by the current payout, so a Safe must sign the handover.
-- **External audit.** The contract has not had one. Decide whether to launch without it.
-- **A pass BSIP.** BSIP-18 already defines what a gate contract must satisfy. A separate BSIP for the purchase interface and the `balanceOf` expiry rule waits until after the first mainnet deployment.
+Made on 2026-12-24. Step 0 of [DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md) has all of them, with what is still open.
+
+- **Which Safe receives the proceeds.** One Safe for both passes, the Safe that BSIP-13 names as the `.bso` fee recipient: `0x442A54b2AFEe1db441Df5aA825059d663c96AA6E`. The payout can be handed over later (`proposePayout` then `acceptPayout`), but only by the current payout, so a Safe must sign the handover.
+- **External audit.** The contract has not had one, and it launches without a paid audit. If a contract ever has to change, a second version is deployed and the first is declared no longer supported.
+- **A pass BSIP** (still open). BSIP-18 already defines what a gate contract must satisfy. A separate BSIP for the purchase interface and the `balanceOf` expiry rule waits until after the first mainnet deployment.
 
 ## 1. Create the payout Safe
+
+The payout Safe of both passes exists: its address is under "Decisions" above. Do not create another one for the launch. This section stays as the way to create and test a Safe, for example for a later payout handover.
 
 A Safe is a wallet contract that needs several owners to sign before it does anything. It is created once at [app.safe.global](https://app.safe.global). Its address never changes; owners and the threshold can be changed later by the owners.
 
@@ -62,61 +60,27 @@ A signer who cannot complete the test must be replaced before the Safe is used.
 
 These steps need no Safe on mainnet and can be done now.
 
-1. Merge PR 31.
-2. `yarn install`, then `yarn test`, `yarn typecheck`, `yarn coverage`, `yarn test:fork`.
-3. Deploy both passes to Sepolia with the Sepolia Safe as payout:
+1. `yarn install`, then `yarn test`, `yarn typecheck`, `yarn coverage`, `yarn test:fork`.
+2. Deploy both passes to Sepolia with the Sepolia Safe as payout:
 
    ```sh
    DEPLOYMENT=5chan-pass PAYOUT_ADDRESS=<sepolia safe> DRY_RUN=0 yarn deploy --network sepolia
    ```
 
    The deployer key is read only from `DEPLOYER_PRIVATE_KEY`. Use a throwaway key that holds only Sepolia ETH.
-4. Buy a pass on Sepolia and check that the payment arrives in the Sepolia Safe.
-5. Verify the Sepolia contract on Etherscan (needs `ETHERSCAN_API_KEY`).
+3. Buy a pass on Sepolia and check that the payment arrives in the Sepolia Safe.
+4. Verify the Sepolia contract on Etherscan (needs `ETHERSCAN_API_KEY`).
 
 ## 3. Deploy to mainnet
 
-Do steps 2 to 9 for `5chan-pass`, then repeat them for `seedit-gold`, then step 10.
+[DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md) replaces the steps that were here: pre-flight, fork rehearsal, deployer key, dry run, deploy, on-chain checks, Etherscan verification, one real purchase and the deployment records, each with its exact command and what it must print. Do not follow an older copy of this section: its dry-run command had no `DRY_RUN=1`, and its deploy command put the key on the command line.
 
-1. Create a fresh deployer address used for nothing else. Fund it with enough ETH for two deployments. A deployment uses about 2.28M gas; the dry run prints the cost at the current gas price. The deployer gets no rights over the contract: there is no owner.
-2. Copy `.env.example` to `.env`. Set `MAINNET_RPC_URL` and `ETHERSCAN_API_KEY`.
-3. Rehearse on a local fork with the real Safe address. This proves the Safe accepts the payment:
-
-   ```sh
-   DEPLOYMENT=5chan-pass PAYOUT_ADDRESS=<safe> DRY_RUN=0 yarn deploy:fork
-   ```
-
-4. Dry run against mainnet. Read every printed value: name, symbol, plans, feed, payout.
-
-   ```sh
-   DEPLOYMENT=5chan-pass PAYOUT_ADDRESS=<safe> yarn deploy --network mainnet
-   ```
-
-5. Deploy for real. Pick a time when gas is low.
-
-   ```sh
-   DEPLOYMENT=5chan-pass PAYOUT_ADDRESS=<safe> DRY_RUN=0 DEPLOYER_PRIVATE_KEY=0x... yarn deploy --network mainnet
-   ```
-
-6. Verify on Etherscan:
-
-   ```sh
-   yarn hardhat verify --network mainnet --constructor-args deployments/5chan-pass-mainnet.args.js <address>
-   ```
-
-7. On Etherscan, read `payout()`, `plans()`, `name()` and `symbol()` from the verified contract and compare them with the dry run.
-8. Buy one real pass and check that the payment arrives in the Safe.
-9. Commit `deployments/*.json` and the `.args.js` files. Put the addresses in the README table.
-10. Once both passes are deployed, move any ETH left in the deployer address out and stop using it.
-
-The script refuses to deploy the same pass twice. A mistake in the parameters cannot be fixed afterwards; it needs a new deployment.
+The script refuses to deploy a pass again only when it finds that pass's record in its own checkout, so both deployments come from the one clean clone the runbook sets up (deploy-4). A mistake in the parameters cannot be fixed afterwards; it needs a new deployment.
 
 ## 4. After deployment
 
-- [ ] mintpass.org: replace "Not deployed yet" with the addresses and Etherscan links; change "Not on sale yet".
-- [ ] `@bitsocial/pubsub-voting`: the canonical voting criteria still point at a Base Sepolia test pass. Publish criteria that use the mainnet addresses and chain id 1. BSIP-18 requires verifiers to have archive depth of at least one expiry window on that chain; check the RPCs the apps use.
-- [ ] `@bitsocial/evm-contract-challenge`: point captcha-free posting at the mainnet addresses.
-- [ ] 5chan and Seedit: purchase page (`quote`, then `purchase(accountAddress, planId)` with a small buffer), expiry display, renewal, and the "back up your account first" warning before paying.
+- [ ] mintpass.org: replace "Not deployed yet" with the addresses and Etherscan links.
+- [ ] Voting criteria on mainnet, captcha-free posting and the purchase pages of 5chan and Seedit: step 9 of [DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md) names the pull request for each.
 - [ ] README: add a "Deploy your own pass" section for other projects.
 - [ ] Tor users: buying the 5chan Pass with XMR, and posting and uploading through Tor with it. See [TOR-AND-XMR.md](TOR-AND-XMR.md).
 - [ ] Update BSIP-13 and this file if the Safe details they describe have changed.

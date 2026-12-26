@@ -16,6 +16,7 @@ import {IERC5192} from "./interfaces/IERC5192.sol";
  * can buy a pass for any address `to` (the payer and the holder may differ). The price is fixed in
  * US cents and paid in ETH, converted with a Chainlink ETH/USD feed. Buying for an address that
  * already holds a pass renews it: the same token's expiry is extended, up to {MAX_PREPAID} ahead.
+ * The time of an address's first purchase is kept ({sinceOf}) and never changes.
  * Every address holds at most one token, forever.
  *
  * The token is permanently locked (ERC-5192): it cannot be transferred, approved or burned, and no
@@ -53,6 +54,8 @@ contract MintPass is ERC721, IERC5192, ReentrancyGuardTransient {
     struct Holder {
         uint64 tokenId;
         uint64 expiresAt;
+        /// @dev When the pass was first bought. Written once, at the mint.
+        uint64 since;
     }
 
     uint256 private constant CENTS_PER_USD = 100;
@@ -173,7 +176,10 @@ contract MintPass is ERC721, IERC5192, ReentrancyGuardTransient {
         // Effects.
         Holder memory holder = _holders[to];
         bool isNewPass = holder.tokenId == 0;
-        if (isNewPass) holder.tokenId = ++_lastTokenId;
+        if (isNewPass) {
+            holder.tokenId = ++_lastTokenId;
+            holder.since = SafeCast.toUint64(block.timestamp);
+        }
         // Renewal stacks on the remaining time; an expired (or new) pass restarts from now.
         uint256 start = Math.max(holder.expiresAt, block.timestamp);
         uint256 newExpiry = start + plan.duration;
@@ -258,6 +264,16 @@ contract MintPass is ERC721, IERC5192, ReentrancyGuardTransient {
         return _holders[_requireOwned(tokenId)].expiresAt;
     }
 
+    /**
+     * @notice When `owner` first bought a pass, or 0 if it never did.
+     * @dev Set at the mint and never changed: renewals keep it, and so does a lapse between an
+     * expiry and a later renewal. It says how long ago the address became a pass holder, not that
+     * the pass is valid now; check {balanceOf} or {isValid} for that.
+     */
+    function sinceOf(address owner) external view returns (uint256) {
+        return _holders[owner].since;
+    }
+
     /// @notice Whether `owner` currently holds an unexpired pass.
     function isValid(address owner) public view returns (bool) {
         return block.timestamp < _holders[owner].expiresAt;
@@ -290,7 +306,7 @@ contract MintPass is ERC721, IERC5192, ReentrancyGuardTransient {
         return interfaceId == type(IERC5192).interfaceId || super.supportsInterface(interfaceId);
     }
 
-    /// @notice On-chain JSON metadata (base64 data URI) with the pass's `expiresAt`.
+    /// @notice On-chain JSON metadata (base64 data URI) with the pass's `expiresAt` and `since`.
     function tokenURI(uint256 tokenId) public view override returns (string memory) {
         address owner = _requireOwned(tokenId);
         string memory passName = Strings.escapeJSON(name());
@@ -304,6 +320,8 @@ contract MintPass is ERC721, IERC5192, ReentrancyGuardTransient {
             " is a MintPass. Non-transferable; counts only until expiresAt; renewable.",
             '","attributes":[{"trait_type":"expiresAt","display_type":"date","value":',
             uint256(_holders[owner].expiresAt).toString(),
+            '},{"trait_type":"since","display_type":"date","value":',
+            uint256(_holders[owner].since).toString(),
             "}]}"
         );
         return string.concat("data:application/json;base64,", Base64.encode(bytes(json)));
