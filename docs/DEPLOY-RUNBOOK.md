@@ -86,7 +86,7 @@ Expected:
 
 1. `git status --short` prints nothing, and `ls` reports that neither `.env` nor `deployments` exists.
 2. Every test command exits 0: `yarn test` reports 91 passing and 5 pending, `yarn coverage` 100% for `MintPass.sol`, `yarn test:fork` 5 passing, `yarn test:fuzz` 77 tests passed and 0 failed. `yarn check:bytecode` prints `code identical` twice. `yarn coverage` leaves instrumented artifacts behind, which is why the forced compile comes before the `node` line.
-3. The `node` line prints `9787 11618 0x1b7253d8fca67ea602291d74464959b477bf41ab015756da763bf68ae29a1ee7`: the sizes of the deployed and creation bytecode and the hash of the creation bytecode. This hash covers every compiled source file byte for byte, comments included, and the compiler settings. It is what ties the build to the reviewed contract.
+3. The `node` line prints `9787 11618 0x1b7253d8fca67ea602291d74464959b477bf41ab015756da763bf68ae29a1ee7`: the sizes of the deployed and creation bytecode and the hash of the creation bytecode. This hash covers `MintPass.sol` and every source it imports, byte for byte, comments included, and the compiler settings. It does not cover the four test doubles in `contracts/test/`, which are compiled but never deployed. It is what ties the build to the reviewed contract.
 4. The first two checksums are
 
    ```text
