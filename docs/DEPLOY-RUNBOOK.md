@@ -6,7 +6,7 @@ This file is public. Keep signer names, signer addresses and private arrangement
 
 The commands are for zsh or bash on macOS. No command block contains a comment, so every line can be pasted as it is. Words in angle brackets, such as `<key>`, are values you fill in.
 
-Hands-on time: about two and a half hours for steps 1 to 8 and about three hours for step 9, spread over two releases of each app.
+Hands-on time: about two and a half hours for steps 1 to 8 and about three hours for step 9, spread over two releases of 5chan and one of Seedit.
 
 Every deploy, rehearsal and dry-run command below passes `DRY_RUN` explicitly and sets `DOTENV_CONFIG_PATH=/dev/null`, so nothing is read from a `.env` file. A `.env` holding `DRY_RUN=0` and an old key turns the dry-run command of the README into a live deploy (deploy-2). The checks of step 2 run in a clone that has no `.env`.
 
@@ -41,7 +41,7 @@ Four more do not block the deploy. Each concerns one later step:
    - Added on 2026-12-26: when a paid Token and PIN is confirmed while the device is logged in with another, the paid one replaces it. The paid ones were made on the device and nobody has typed them in; the ones they replace were typed in by whoever holds them. 1381 does this at `79ae36091`, and a test pins it.
    - Added on 2026-12-27, two decisions. A login must not store over a paid Token and PIN: a login that was already submitted when the device got other ones is refused and says so. And the rule of 2026-12-26 also holds for a pass found later: when the device finds the Token and PIN it made for a payment holding a pass, on a later load of the pass page or on a click on Buy, they replace a login with another Token and PIN, and the page says so. 1381 does both at `e90e0379e`; what is left is in [launch-status.md](launch-status.md), "Nearby problems", 5chan.
 6. **On 5chan the most voted board opens the directory** (before step 9.5; decided on 2026-12-28). Not only the directory page: `/x/`, the home page and every board link open the board with the most votes. There is no minimum, so one vote is enough until others outvote it, and a submitted board can win. Until somebody votes, the published list decides, manual scores included. The board must be online and meet the directory's requirements, as before. `bitsocialnet/5chan` 1389 does this; test votes never count, so it changes nothing before step 9.5.
-7. **What a Seedit vote decides: the behaviour of the pull requests is accepted** (step 9.8). With the mainnet manifest a directory page orders communities by votes and names the leader, and one confirmed vote is enough. The `/s/<code>` routes, subscriptions and defaults keep following the published list. Nobody is named to publish a new list when votes and list disagree, and a nominated community need not meet the hosting requirements of a listed one.
+7. **On Seedit the most voted community opens the short link** (step 9.8; decided on 2026-12-28). With the mainnet manifest a directory page orders communities by votes, and `/s/<code>` opens the most voted one. One confirmed vote is enough, and a submitted community can win without meeting the hosting requirements of a listed one. Until somebody votes, the published list decides. Subscriptions, defaults and winner-change notices keep following the published list. `bitsocialnet/seedit` 961, merged on 2026-12-28, does this.
 8. **Seedit accounts on the older built-in wallet cannot buy Gold at the launch; accepted.** `bitsocialnet/seedit` 952 takes no payment from them: restoring such an account on another device gives it another address, and Gold cannot be moved. They read a notice instead of the purchase form. Which of the three ways to serve them follows is not chosen; they are in that pull request's description, with their costs.
 
 9. **Open: posting with a pass instead of the spam blocker** (step 9.7). A board that accepts the pass this way no longer asks the spam blocker about a holder, so a holder can also post through Tor. One pass can back any number of author keys (integration-3), and a ban applies to an author key, so a banned holder can post again with a new key. Hold step 9.7 until a ban follows the pass, or accept this first.
@@ -390,10 +390,24 @@ gh pr ready 1382
 
 Expected: the first count is `0`, the second `1`, and the test file passes. That test fails on purpose while the placeholder is in the file, so 1382 cannot go green by accident.
 
-Merge 1382 into the purchase branch, wait for the full checks on 1381 (they only run for pull requests into `master`), then merge 1381:
+1382 also needs its own size ceilings, because the startup size check fails without them and the draft does not run that check itself. Skip this block if `maxRawBytes` on the branch is 2114512 already:
 
 ```sh
-gh pr checks 1381 --repo bitsocialnet/5chan --watch
+sed -i '' -e 's/"maxRawBytes": 2113102,/"maxRawBytes": 2114512,/' -e 's/"maxHomeRawBytes": 1369979,/"maxHomeRawBytes": 1371343,/' scripts/load-perf/startup-bytes-budget.json
+corepack yarn install --immutable
+corepack yarn build
+corepack yarn perf:startup-bytes
+git checkout src/data
+git commit -m "chore(perf): set the startup ceilings to the measured build with the pass on sale" scripts/load-perf/startup-bytes-budget.json
+git push
+```
+
+Expected: the size check prints `board: app code within the 2114512-byte ceiling` and `home: app code within the 1371343-byte ceiling`, and exits 0. If it prints `grew to`, the code has changed since 2026-12-28: put the numbers it prints into the file, with the reason in `ceilingReason`. The `git checkout` drops the voting manifest the build downloads. 1383 needs no ceilings of its own: it is 189 bytes larger, which the allowance of 1,024 covers.
+
+Merge 1382 into the purchase branch, wait for the full checks on 1381 (they only run for pull requests into `master`), then merge 1381 with a merge commit, not a squash (9.6 needs that):
+
+```sh
+gh pr checks 1381 --repo bitsocialnet/5chan --watch && gh pr merge 1381 --repo bitsocialnet/5chan --merge
 ```
 
 If 1381 was merged earlier, point 1382 at `master` instead and merge it there: `gh pr edit 1382 --repo bitsocialnet/5chan --base master`. After a squash merge of 1381, 1382 then conflicts with `master`. On the 1382 branch:
@@ -487,14 +501,14 @@ Draft `bitsocialnet/5chan` 1383 updates the copy of the manifest that 5chan ship
 cd ~/5chan-launch
 gh pr checkout 1383
 git fetch origin
-git merge --no-edit -X theirs origin/master
+git merge --no-edit origin/master
 git diff --stat origin/master HEAD
 sed -i '' "s/0x0000000000000000000000000000000000000000/$PASS5/" src/data/5chan-directory-criteria.jsonc
 git commit -m "chore(directory-vote): set the pass address in the bundled voting manifest" src/data/5chan-directory-criteria.jsonc
 corepack yarn sync:directories
 ```
 
-Expected: the `diff --stat` lists only the manifest, the translation files, `src/views/faq/faq.tsx`, `src/lib/directory-vote-contest-id.ts`, `README.md`, `public/llms-full.txt` and four test files; `sync:directories` prints `Vendored vote criteria already up to date (65 contests)`. If it prints `Mirrored vote criteria` instead, GitHub still serves the old file or the address differs: run `git checkout src/data/5chan-directory-criteria.jsonc`, wait five minutes and run it again. A failed download only prints a warning, so look for the line. Then, as one line, so that nothing is pushed if a check fails:
+Expected: the merge has no conflicts. If it has some, 1381 was squashed: resolve them by hand and do not use `-X theirs`, which puts the old answer about who controls the directories back into `src/views/faq/faq.tsx` without reporting it. The `diff --stat` lists only the manifest, the translation files, `src/views/faq/faq.tsx`, `src/lib/directory-vote-contest-id.ts`, `README.md`, `public/llms-full.txt` and five test files; `sync:directories` prints `Vendored vote criteria already up to date (65 contests)`. If it prints `Mirrored vote criteria` instead, GitHub still serves the old file or the address differs: run `git checkout src/data/5chan-directory-criteria.jsonc`, wait five minutes and run it again. A failed download only prints a warning, so look for the line. Then, as one line, so that nothing is pushed if a check fails:
 
 ```sh
 git diff --exit-code src/data/5chan-directory-criteria.jsonc && corepack yarn exec vitest run && gh pr edit 1383 --base master && git push && gh pr ready 1383
@@ -522,11 +536,13 @@ bitsocial community edit <board address> --jsonFile challenges.json
 
 `--jsonFile` replaces the board's whole list of challenges, and the change applies at once. Post once with a holder (no captcha) and once without (captcha), then repeat for the other boards. Read decision 9 of step 0 first: the contract cannot limit how many identities post with one pass (integration-3).
 
-### 9.8 Seedit (about an hour of work, and two releases)
+### 9.8 Seedit (about an hour of work, and one release)
 
-Seedit's pull requests form a stack: 952 (the purchase page), draft 954 (Gold on sale), 953 (directory voting) and draft 955 (votes on mainnet). Merge each of them with a merge commit, `gh pr merge <number> --repo bitsocialnet/seedit --merge` or "Create a merge commit" in the browser. After a squash the next branch conflicts with `master` in files both of them added. The commands run in `~/seedit-launch` on the Node version of `.nvmrc`, with the variables of 9.1 set. Read decision 7 of step 0 first.
+952 (the purchase page), 953 (directory voting) and 961 (votes decide what the short links open) were merged on 2026-12-28. Left are draft 954 (Gold on sale) and draft 955 (votes on mainnet), in that order. Merge both of them with a merge commit, `gh pr merge <number> --repo bitsocialnet/seedit --merge` or "Create a merge commit" in the browser. After a squash the next branch conflicts with `master` in files both of them added. The commands run in `~/seedit-launch` on the Node version of `.nvmrc`, with the variables of 9.1 set. Read decision 7 of step 0 first.
 
-1. **Gold on sale.** Merge 952 if it is not merged yet. Then finish draft 954:
+Release Seedit once, after item 6. `master` already holds directory voting, so a release before that shows the votes of the test network, which Gold cannot cast.
+
+1. **Gold on sale.** Finish draft 954:
 
    ```sh
    cd ~/seedit-launch
@@ -544,9 +560,7 @@ Seedit's pull requests form a stack: 952 (the purchase page), draft 954 (Gold on
    gh pr ready 954
    ```
 
-   Expected: the merge has no conflicts, the counts are `0` and `1`, and both tests of the file pass. One of them fails on purpose while the placeholder is in the file. Changing the base before the push makes the push start the full checks. Merge 954 when they pass, and release Seedit. Once 954 is merged, a blank `VITE_GOLD_DEPLOYMENT` no longer takes Gold off sale; the way back is to revert that merge and release again. The production build must not set `VITE_GOLD_DEPLOYMENT`: it overrides the default and no test catches that. So check the published app: open `https://seedit.app/#/gold`, see both plans with prices, start a payment, compare the contract address the wallet shows with `$GOLD`, and reject.
-
-   From this release Gold is on sale. Directory pages still say that voting is not open, and accounts on the older built-in wallet read that Gold is not sold for them yet (decision 8).
+   Expected: the merge has no conflicts, the counts are `0` and `1`, and both tests of the file pass. One of them fails on purpose while the placeholder is in the file. Changing the base before the push makes the push start the full checks. Merge 954 when they pass, and do not release yet. Once 954 is merged and released, a blank `VITE_GOLD_DEPLOYMENT` no longer takes Gold off sale; the way back is to revert that merge and release again. The production build must not set `VITE_GOLD_DEPLOYMENT`: it overrides the default and no test catches that.
 
 2. **Put the Gold address in the Seedit voting manifest. Do not merge yet.** Draft `bitsocialnet/lists` 17 adds the manifest, one contest for each of the 11 directories.
 
@@ -571,18 +585,7 @@ Seedit's pull requests form a stack: 952 (the purchase page), draft 954 (Gold on
 
    Restart and wait for the 11 `joined` lines whose contest id starts with `seedit-dir-`; a line `failed loading votes manifest source ... got status 404` means the commit hash is wrong. The mainnet endpoints of 9.4 serve these contests too. After item 5, replace `<commit>` with `master` and restart again.
 
-4. **Directory voting into `master`, without a release.**
-
-   ```sh
-   cd ~/seedit-launch
-   git fetch origin
-   gh pr checkout 953
-   git merge --no-edit origin/master
-   gh pr edit 953 --base master
-   git push
-   ```
-
-   The full checks run on 953 for the first time here, because they only run for pull requests into `master`. Merge it when they pass. Do not release yet: a release at this point shows votes of the test network, which Gold cannot cast. The descriptions of 954 and 955 also describe that state, for the case that a release does go out here.
+4. **Directory voting into `master`.** Done: 953 was merged on 2026-12-28.
 
 5. **Merge the manifest.** Mark `bitsocialnet/lists` 17 ready and merge it.
 
@@ -610,11 +613,11 @@ Seedit's pull requests form a stack: 952 (the purchase page), draft 954 (Gold on
    gh pr ready 955
    ```
 
-   Expected: `sync:directories` prints `Mirrored seedit-directory-criteria.jsonc (11 contests)`; if it prints `Could not mirror`, the download failed and the old file was kept, so run it again. The counts are `0` and `1`. The last lines of the suite must show no `failed` (2,201 passed and 8 skipped in the rehearsal). One `not ok` block from `scripts/visual-qa` earlier in the output is known and does not fail the run. The suite includes one test that fails while the gate is the placeholder, and one that fails if the Gold on sale and the Gold that gates votes differ. Merge 955 when its checks pass, and release Seedit.
+   Expected: `sync:directories` prints `Mirrored seedit-directory-criteria.jsonc (11 contests)`; if it prints `Could not mirror`, the download failed and the old file was kept, so run it again. The counts are `0` and `1`. The last lines of the suite must show no `failed` (2,302 passed and 8 skipped in the rehearsal). One `not ok` block from `scripts/visual-qa` earlier in the output is known and does not fail the run. The suite includes one test that fails while the gate is the placeholder, and one that fails if the Gold on sale and the Gold that gates votes differ. Merge 955 when its checks pass, and release Seedit.
 
-   From this release, directory pages say that Seedit Gold holders can vote, tallies start at zero, and votes order each directory's page. With the Gold of step 7, vote on one directory page and see from a second browser that the vote is counted. No vote was cast on Seedit before this one, on any network.
+   From this release Gold is on sale, and accounts on the older built-in wallet read that Gold is not sold for them yet (decision 8). Check the published app: open `https://seedit.app/#/gold`, see both plans with prices, start a payment, compare the contract address the wallet shows with `$GOLD`, and reject.
 
-If all six items are done on one day, the release in item 1 can be skipped: one release after item 6 then puts Gold on sale and opens voting together.
+   From this release, directory pages also say that Seedit Gold holders can vote, tallies start at zero, and votes order each directory's page. With the Gold of step 7, vote on one directory page and see from a second browser that the vote is counted. No vote was cast on Seedit before this one, on any network.
 
 ### 9.9 Afterwards (15 minutes)
 
