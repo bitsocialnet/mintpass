@@ -402,7 +402,7 @@ git commit -m "chore(perf): set the startup ceilings to the measured build with 
 git push
 ```
 
-Expected: the size check prints `board: app code within the 2114512-byte ceiling` and `home: app code within the 1371343-byte ceiling`, and exits 0. If it prints `grew to`, the code has changed since 2026-12-28: put the numbers it prints into the file, with the reason in `ceilingReason`. The `git checkout` drops the voting manifest the build downloads. 1383 needs no ceilings of its own: it is 189 bytes larger, which the allowance of 1,024 covers.
+Expected: the size check prints `board: app code within the 2114512-byte ceiling` and `home: app code within the 1371343-byte ceiling`, and exits 0. If it prints `grew to`, the code has changed since 2026-12-28: put the numbers it prints into the file, with the reason in `ceilingReason`. The `git checkout` drops the voting manifest the build downloads. 1383 needs no ceilings of its own: it measures 395 bytes more than these on a board and 362 on home, which the allowance of 1,024 covers.
 
 Merge 1382 into the purchase branch, wait for the full checks on 1381 (they only run for pull requests into `master`), then merge 1381 with a merge commit, not a squash (9.6 needs that):
 
@@ -425,7 +425,7 @@ git diff --stat origin/master HEAD
 
 Expected: the `merge-base` line prints `contained`. If 1382 lacks the last commits of 1381, that line merges them instead, because the merge with `-s ours` further down would drop them without a word; should that merge stop on a conflict, resolve it before going on. The merge with `-s ours` records the squash commit as merged and keeps this branch's files, which already contain all of 1381. Do not use `git merge -X ours origin/master` here: in the rehearsal it brought the on-sale/off-sale switch and an old test back into `src/views/faq/` without reporting a conflict.
 
-The `diff --stat` must list 45 files: the 35 locale files, `src/lib/pass-deployment-id.ts`, `src/lib/pubsub-voter.ts`, `src/views/pass/pass.tsx`, `src/views/pass-auth/pass-auth.tsx`, `src/views/faq/faq.tsx`, four test files (of the deployment id and of those three pages) and `scripts/load-perf/startup-bytes-budget.json`. 1382 also deletes the texts of the site without a pass on sale, which is why it touches the locale files. Push only when the list matches:
+The `diff --stat` must list 46 files: the 35 locale files, `src/lib/pass-deployment-id.ts`, `src/lib/pubsub-voter.ts`, `src/views/pass/pass.tsx`, `src/views/pass/pass.module.css`, `src/views/pass-auth/pass-auth.tsx`, `src/views/faq/faq.tsx`, four test files (of the deployment id and of those three pages) and `scripts/load-perf/startup-bytes-budget.json`. 1382 also deletes the texts of the site without a pass on sale, which is why it touches the locale files. Push only when the list matches:
 
 ```sh
 git push
