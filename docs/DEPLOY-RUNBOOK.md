@@ -27,7 +27,7 @@ Everything else here can be repeated: dry runs, fork rehearsals, Etherscan verif
 
 ## 0. Decisions (made 2026-12-24)
 
-The maintainer made these decisions on 2026-12-24. Decision 6 is still open, and so are two conditions of the review, listed at the end of this section.
+The maintainer made these decisions on 2026-12-24, and decision 6 and the two conditions of the review at the end of this section on 2026-12-28. Decision 9 is open.
 
 1. **Payout: one Safe for both passes, `0x442A54b2AFEe1db441Df5aA825059d663c96AA6E`.** It is the Safe that BSIP-13 names as the `.bso` fee recipient. Read from mainnet on 2026-12-22: it is a proxy of the canonical Safe 1.5.0 singleton and has executed 2 transactions. On 2026-12-24 it has 5 owners and a threshold of 4. The fork rehearsal of step 3 was run with it for both passes and the purchase was paid. With one Safe, the proceeds of the two passes are told apart only by each contract's `Purchased` events.
    - The deploy does not wait for the sixth key of the signer set that BSIP-13 describes. A key can be added at any time, and adding one does not change the Safe's address, so it does not affect the deployment. Until it is added, two unavailable keys leave 3, below the threshold: sales would continue, because a purchase only needs the Safe to accept ETH, but the proceeds could not be moved and the payout could not be handed on until a key came back.
@@ -40,21 +40,23 @@ Four more do not block the deploy. Each concerns one later step:
 5. **5chan's pass login is a Token and PIN** (step 9.2). `bitsocialnet/5chan` 1381 replaces the login by an outside wallet's signature on `#/pass/auth` with a Token and PIN, and the wallet login is not kept beside it: a pass then needs no wallet to use, and it sits on a fresh address instead of the buyer's main wallet. Until a pass is on sale that page says there is none to log in with, which is why step 1.2 holds 1381 back until the pass is sold.
    - Added on 2026-12-26: when a paid Token and PIN is confirmed while the device is logged in with another, the paid one replaces it. The paid ones were made on the device and nobody has typed them in; the ones they replace were typed in by whoever holds them. 1381 does this at `79ae36091`, and a test pins it.
    - Added on 2026-12-27, two decisions. A login must not store over a paid Token and PIN: a login that was already submitted when the device got other ones is refused and says so. And the rule of 2026-12-26 also holds for a pass found later: when the device finds the Token and PIN it made for a payment holding a pass, on a later load of the pass page or on a click on Buy, they replace a login with another Token and PIN, and the page says so. 1381 does both at `e90e0379e`; what is left is in [launch-status.md](launch-status.md), "Nearby problems", 5chan.
-6. **Open: how 5chan orders boards once votes count the mainnet pass** (before step 9.5). From that merge on, a board's directory page orders boards by votes from the first vote: one vote puts a submitted board above every listed board that has no votes, and with no votes the first row of `/pol/`, `/biz/` and `/t/` changes, because the manual scores stop counting on that page. The `/x/` routes and the home page keep following the published lists. The description of `bitsocialnet/5chan` 1383 names the code for each of these. Accept that for the launch, or hold step 9.5 until votes also decide the route. The answers of 2026-12-24 do not cover it.
+6. **On 5chan the most voted board opens the directory** (before step 9.5; decided on 2026-12-28). Not only the directory page: `/x/`, the home page and every board link open the board with the most votes. There is no minimum, so one vote is enough until others outvote it, and a submitted board can win. Until somebody votes, the published list decides, manual scores included. The board must be online and meet the directory's requirements, as before. `bitsocialnet/5chan` 1389 does this; test votes never count, so it changes nothing before step 9.5.
 7. **What a Seedit vote decides: the behaviour of the pull requests is accepted** (step 9.8). With the mainnet manifest a directory page orders communities by votes and names the leader, and one confirmed vote is enough. The `/s/<code>` routes, subscriptions and defaults keep following the published list. Nobody is named to publish a new list when votes and list disagree, and a nominated community need not meet the hosting requirements of a listed one.
 8. **Seedit accounts on the older built-in wallet cannot buy Gold at the launch; accepted.** `bitsocialnet/seedit` 952 takes no payment from them: restoring such an account on another device gives it another address, and Gold cannot be moved. They read a notice instead of the purchase form. Which of the three ways to serve them follows is not chosen; they are in that pull request's description, with their costs.
 
+9. **Open: posting with a pass instead of the spam blocker** (step 9.7). A board that accepts the pass this way no longer asks the spam blocker about a holder, so a holder can also post through Tor. One pass can back any number of author keys (integration-3), and a ban applies to an author key, so a banned holder can post again with a new key. Hold step 9.7 until a ban follows the pass, or accept this first.
+
 Met on 2026-12-24: **Slither and Aderyn** on the deploy build, the second condition of section 6 of the review. The deploy commit does not exist until pull requests 45, 46 and 48 are merged; the tools ran on the build that merging them gives, and step 2, items 3 and 4, confirm that the deploy clone is that build. Slither 0.11.6 reported 75 results and Aderyn 0.6.8 reported 24. Each was read twice, and none was judged a defect of the contract: 20 are false positives and 79 are by design, style notes, or in code that is not deployed. [STATIC-ANALYSIS.md](STATIC-ANALYSIS.md) has every result with its verdict, and what was installed. Step 2, item 6 says what ties the deploy clone to that run.
 
-Still open before the deploy transaction (step 5). The decisions above waive neither:
+Settled on 2026-12-28, the last two conditions of section 6 of the review:
 
-- **The short independent review** that the fifth condition describes, for before the deploy if someone can do it in time and for January otherwise. It is neither booked nor waived. The review puts its cost at low thousands of dollars up to about $10,000. Decision 3 rules out a paid audit and does not name this review.
-- **Who may start a replacement.** The fourth condition asks for it in writing before the first sale. The answers of 2026-12-24 name nobody. "If a contract has to be replaced" suggests the people who control the payout Safe.
+- **No human review.** The short independent review of the fifth condition is waived, like the paid audit of decision 3. The contract was scanned twice with AuditAgent, an automated tool, the second time on 2026-12-28 at `38181a4`, whose `contracts/MintPass.sol` is the one on `master`. The second scan reported no high or medium finding and one low: purchases stop for good if the price feed is retired. That is oracle-1, accepted in decision 4.
+- **The two maintainers decide when to start a replacement.** They also control the payout Safe. "If a contract has to be replaced" below says how.
 
 ## 1. Merge before deploying (15 minutes)
 
-1. Merge the pull request that adds `sinceOf` to the contract (mintpass 45), then the test workflow (mintpass 46), then the pull request that adds the review, the Foundry suite and this file (mintpass 48). The contract on `master` before 45 is a different contract and was not reviewed (deploy-1). 48 is built on the other two, so it goes last.
-2. Of the app pull requests, `bitsocialnet/seedit` 952 can merge at any time: it ships with no contract address, so nothing is on sale. Do not merge `bitsocialnet/5chan` 1381 yet. Step 9.2 merges the address into it first, and it changes the pass login (decision 5).
+1. Done on 2026-12-28: the pull request that adds `sinceOf` to the contract (mintpass 45), the test workflow (mintpass 46), and the review, the Foundry suite and this file (mintpass 48). The contract on `master` before 45 is a different contract and was not reviewed (deploy-1).
+2. Of the app pull requests, `bitsocialnet/seedit` 952 was merged on 2026-12-28: it ships with no contract address, so nothing is on sale. Do not merge `bitsocialnet/5chan` 1381 yet. Step 9.2 merges the address into it first, and it changes the pass login (decision 5).
 
 ## 2. Pre-flight in a clean clone (25 minutes)
 
@@ -467,7 +469,7 @@ Merge only when all of this is true:
 - the seeders have joined the new contests (9.4);
 - the public mainnet endpoints still serve state 216,300 blocks back today: run the command of row V4 in [launch-status.md](launch-status.md) again. It reads `$RPC` and `$SAFE`, which step 9.1 does not set: in a new terminal run `export RPC=<your mainnet RPC URL>` and `export SAFE=0x442A54b2AFEe1db441Df5aA825059d663c96AA6E` first. The apps' vote endpoints and the seeders' sample value come from that list, and an endpoint that now refuses old state makes votes fail to verify for whoever asks it;
 - every other copy of the manifest has the same values: the generator script the manifest's description names is not in the `lists` repository, and a separate voting site may hold its own copy. One differing character gives different topics with no error on either side;
-- you accept how 5chan orders boards on mainnet (step 0, decision 6).
+- a 5chan release that contains `bitsocialnet/5chan` 1389 is out (step 0, decision 6). Without it the directory page follows the votes while `/x/` and the home page keep following the published list.
 
 Then mark 16 ready and merge it. Check what clients now read, and cast the first real vote:
 
@@ -492,7 +494,7 @@ git commit -m "chore(directory-vote): set the pass address in the bundled voting
 corepack yarn sync:directories
 ```
 
-Expected: the `diff --stat` lists nine files only, the manifest, `src/views/faq/faq.tsx`, `src/lib/directory-vote-contest-id.ts`, `README.md`, `public/llms-full.txt` and four test files; `sync:directories` prints `Vendored vote criteria already up to date (65 contests)`. If it prints `Mirrored vote criteria` instead, GitHub still serves the old file or the address differs: run `git checkout src/data/5chan-directory-criteria.jsonc`, wait five minutes and run it again. A failed download only prints a warning, so look for the line. Then, as one line, so that nothing is pushed if a check fails:
+Expected: the `diff --stat` lists only the manifest, the translation files, `src/views/faq/faq.tsx`, `src/lib/directory-vote-contest-id.ts`, `README.md`, `public/llms-full.txt` and four test files; `sync:directories` prints `Vendored vote criteria already up to date (65 contests)`. If it prints `Mirrored vote criteria` instead, GitHub still serves the old file or the address differs: run `git checkout src/data/5chan-directory-criteria.jsonc`, wait five minutes and run it again. A failed download only prints a warning, so look for the line. Then, as one line, so that nothing is pushed if a check fails:
 
 ```sh
 git diff --exit-code src/data/5chan-directory-criteria.jsonc && corepack yarn exec vitest run && gh pr edit 1383 --base master && git push && gh pr ready 1383
@@ -518,7 +520,7 @@ Save the README's settings as `challenges.json`. Put the address of the pass in 
 bitsocial community edit <board address> --jsonFile challenges.json
 ```
 
-`--jsonFile` replaces the board's whole list of challenges, and the change applies at once. Post once with a holder (no captcha) and once without (captcha), then repeat for the other boards. Decide first whether one pass may post under any number of identities (integration-3): the contract cannot limit that.
+`--jsonFile` replaces the board's whole list of challenges, and the change applies at once. Post once with a holder (no captcha) and once without (captcha), then repeat for the other boards. Read decision 9 of step 0 first: the contract cannot limit how many identities post with one pass (integration-3).
 
 ### 9.8 Seedit (about an hour of work, and two releases)
 
@@ -636,7 +638,7 @@ If all six items are done on one day, the release in item 1 can be skipped: one 
 
 ## If a contract has to be replaced
 
-Nothing in a deployed MintPass can be repaired. If a defect is found, if the price feed is retired or misreports (oracle-1, oracle-3), or if sales were ended by mistake, the remedy is a second deployment. That is the plan of step 0, decision 3: the replacement is deployed, the first contract is declared no longer supported, and the communities move to the new one. Write down who decides before the first sale; it should take the same people who control the payout Safe.
+Nothing in a deployed MintPass can be repaired. If a defect is found, if the price feed is retired or misreports (oracle-1, oracle-3), or if sales were ended by mistake, the remedy is a second deployment. That is the plan of step 0, decision 3: the replacement is deployed, the first contract is declared no longer supported, and the communities move to the new one. The two maintainers, who control the payout Safe, decide it (step 0).
 
 1. **Deploy the replacement** with steps 2 to 8 of this runbook, in a new clone in a new folder (step 2 clones into `~/mintpass-deploy`, which exists by then), with `D` and `DEPLOYMENT` set to the new key. Step 2's check that there is no `deployments` folder does not apply: the records of the first passes are there and must stay, so in step 3 run `rm deployments/*-hardhat.*` in place of `rm -r deployments`. `deploy/config.ts` needs a new deployment key, because the script refuses a pass that already has a record. Extend the `DeploymentKey` type and the pinned list in `test/config.test.ts` in the same change. The checksum of `deploy/config.ts` in step 2 then changes; the init code hashes stay the same only if name, symbol, payout, feed, staleness, plans and the contract code do. If the contract itself is changed, the `node` line and the first checksum of step 2 change as well: review the new build and pin its values before deploying. The init code hashes of step 4 hold only for the first two passes. For a replacement, compute the expected ones with the command of row M17 in [launch-status.md](launch-status.md) and the replacement's constructor values, and use those in steps 4 and 6. If the payout changes, replace the address in steps 2, 5 and 7 as well.
 2. **Re-issue the passes that were paid for.** The old contract's `Purchased` logs list every purchase with its holder and plan:
