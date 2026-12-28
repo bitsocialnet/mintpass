@@ -1,6 +1,6 @@
 import { expect } from "chai";
 import { ethers } from "hardhat";
-import { reset, setNextBlockBaseFeePerGas } from "@nomicfoundation/hardhat-network-helpers";
+import { impersonateAccount, reset, setBalance, setNextBlockBaseFeePerGas, takeSnapshot } from "@nomicfoundation/hardhat-network-helpers";
 import type { MintPass } from "../typechain-types";
 import { NETWORKS, DEPLOYMENTS } from "../deploy/config";
 
@@ -82,5 +82,57 @@ const feedAbi = [
     expect(await ethers.provider.getBalance(payout.address)).to.be.gt(payoutBefore);
     expect(await ethers.provider.getBalance(await pass.getAddress())).to.equal(0n);
     console.log(`      gas: first mint ${first!.gasUsed}, renewal ${renewal!.gasUsed} (real feed, with refund)`);
+  });
+
+  // The two tests below are findings of the pre-deployment review, named after the finding's id. They pin what
+  // the contract does today against the real Chainlink contracts; the comments say what deploying it accepts.
+  const proxyAbi = [
+    ...feedAbi,
+    "function owner() view returns (address)",
+    "function aggregator() view returns (address)",
+    "function accessController() view returns (address)",
+    "function setController(address)",
+  ];
+
+  // Accepts: the proxy's owner can switch on read access control. Anyone reading the feed off-chain still sees a
+  // healthy price, while every quote and purchase reverts until Chainlink allow-lists the pass.
+  it("oracle-1: the proxy's owner can refuse the pass while off-chain readers still get the price", async function () {
+    const snapshot = await takeSnapshot();
+    try {
+      const [, , buyer, holder] = await ethers.getSigners();
+      const proxy = new ethers.Contract(FEED, proxyAbi, ethers.provider);
+      expect(await proxy.accessController()).to.equal(ethers.ZeroAddress); // off today
+      const quote = await pass.quote(0);
+
+      const owner = await proxy.owner();
+      await impersonateAccount(owner);
+      await setBalance(owner, 10n ** 18n);
+      // The live aggregator already applies Chainlink's rule (the caller is tx.origin, or allow-listed), so it
+      // can serve as the controller.
+      await (await (proxy.connect(await ethers.getSigner(owner)) as typeof proxy).setController(await proxy.aggregator())).wait();
+
+      expect((await proxy.latestRoundData({ from: buyer.address })).answer).to.be.gt(0n);
+      await expect(pass.quote(0)).to.be.revertedWith("No access");
+      await expect(pass.connect(buyer).purchase(holder.address, 0, { value: quote * 2n })).to.be.revertedWith("No access");
+    } finally {
+      await snapshot.restore();
+    }
+  });
+
+  // Accepts: the constructor and the deploy script's feed checks both pass with the address of the aggregator
+  // behind the proxy, and on a live network no post-deploy check calls quote(). deploy/config.ts has the proxy.
+  it("oracle-4: the aggregator's address passes every feed check and deploys a pass that can never sell", async function () {
+    const [, payout] = await ethers.getSigners();
+    const aggregator = await new ethers.Contract(FEED, proxyAbi, ethers.provider).aggregator();
+    // What scripts/deploy.ts reads, as an off-chain caller.
+    const feed = new ethers.Contract(aggregator, feedAbi, ethers.provider);
+    expect(await ethers.provider.getCode(aggregator)).to.not.equal("0x");
+    expect(await feed.description()).to.equal("ETH / USD");
+    expect(await feed.decimals()).to.equal(8n);
+    expect((await feed.latestRoundData()).answer).to.be.gt(0n);
+
+    const wrong = await ethers.deployContract("MintPass", ["5chan Pass", "5PASS", payout.address, aggregator, MAX_STALENESS, PLANS]);
+    expect(await wrong.priceFeed()).to.equal(aggregator);
+    await expect(wrong.quote(0)).to.be.revertedWith("No access");
   });
 });
