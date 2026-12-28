@@ -82,7 +82,7 @@ The script refuses to deploy a pass again only when it finds that pass's record 
 - [ ] mintpass.org: replace "Not deployed yet" with the addresses and Etherscan links.
 - [ ] Voting criteria on mainnet, captcha-free posting and the purchase pages of 5chan and Seedit: step 9 of [DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md) names the pull request for each.
 - [ ] README: add a "Deploy your own pass" section for other projects.
-- [ ] Tor users: buying the 5chan Pass with XMR, and posting and uploading through Tor with it. See [TOR-AND-XMR.md](TOR-AND-XMR.md).
+- [ ] Tor users: posting and uploading through Tor with the 5chan Pass.
 - [ ] Update BSIP-13 and this file if the Safe details they describe have changed.
 
 ## Website (PR 29)
