@@ -61,7 +61,8 @@ Other consequences to keep in mind:
 | `quote(uint256 planId) view returns (uint256 wei)` | The price in wei, rounded up. The UI should send `quote` plus a small buffer; the excess is refunded. |
 | `plans()`, `planCount()` | `Plan { uint64 duration; uint128 priceUsdCents }`. The plan id is the array index. |
 | `tokenOf(address)`, `expiresAt(tokenId)`, `isValid(address)` | `tokenOf` returns 0 if the address has no pass. Token ids start at 1. A pass is valid while `block.timestamp < expiresAt`. |
-| `balanceOf`, `ownerOf`, `locked`, `supportsInterface`, `tokenURI` | ERC-721 + ERC-5192. `tokenURI` returns on-chain JSON (a base64 data URI) with an `expiresAt` attribute. |
+| `sinceOf(address)` | When the address first bought a pass, as a timestamp; 0 if it never did. Renewals and a lapse do not change it. It does not say the pass is valid now: check `balanceOf` for that. |
+| `balanceOf`, `ownerOf`, `locked`, `supportsInterface`, `tokenURI` | ERC-721 + ERC-5192. `tokenURI` returns on-chain JSON (a base64 data URI) with `expiresAt` and `since` attributes. |
 | `proposePayout(address)`, `acceptPayout()`, `pendingPayout()` | **The only privileged action.** The current payout proposes a new address (emits `PayoutProposed`); nothing changes until that address calls `acceptPayout` (emits `PayoutChanged`). A new proposal replaces a pending one. |
 
 `purchase` and `quote` revert when the feed's:
@@ -137,11 +138,11 @@ These numbers come from `yarn gas`, which runs on the in-process network with a 
 
 | Operation | Gas |
 | --- | --- |
-| Deploy (2 plans) | 2,277,498 |
-| First mint, exact payment | 132,341 |
-| First mint (gift), with refund | 139,256 |
-| Renewal, exact payment | 63,741 |
-| Renewal, with refund | 70,668 |
+| Deploy (2 plans) | 2,342,178 |
+| First mint, exact payment | 132,597 |
+| First mint (gift), with refund | 139,512 |
+| Renewal, exact payment | 63,896 |
+| Renewal, with refund | 70,823 |
 | `proposePayout` | 47,742 |
 | `acceptPayout` | 28,291 |
 
