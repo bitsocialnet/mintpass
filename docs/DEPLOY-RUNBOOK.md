@@ -390,11 +390,24 @@ gh pr ready 1382
 
 Expected: the first count is `0`, the second `1`, and the test file passes. That test fails on purpose while the placeholder is in the file, so 1382 cannot go green by accident.
 
+1382 also needs its own size ceilings, because the startup size check fails without them and the draft does not run that check itself. Skip this block if `maxRawBytes` on the branch is 2114512 already:
+
+```sh
+sed -i '' -e 's/"maxRawBytes": 2113102,/"maxRawBytes": 2114512,/' -e 's/"maxHomeRawBytes": 1369979,/"maxHomeRawBytes": 1371343,/' scripts/load-perf/startup-bytes-budget.json
+corepack yarn install --immutable
+corepack yarn build
+corepack yarn perf:startup-bytes
+git checkout src/data
+git commit -m "chore(perf): set the startup ceilings to the measured build with the pass on sale" scripts/load-perf/startup-bytes-budget.json
+git push
+```
+
+Expected: the size check prints `board: app code within the 2114512-byte ceiling` and `home: app code within the 1371343-byte ceiling`, and exits 0. If it prints `grew to`, the code has changed since 2026-12-28: put the numbers it prints into the file, with the reason in `ceilingReason`. The `git checkout` drops the voting manifest the build downloads. 1383 needs no ceilings of its own: it is 189 bytes larger, which the allowance of 1,024 covers.
+
 Merge 1382 into the purchase branch, wait for the full checks on 1381 (they only run for pull requests into `master`), then merge 1381 with a merge commit, not a squash (9.6 needs that):
 
 ```sh
-gh pr checks 1381 --repo bitsocialnet/5chan --watch
-gh pr merge 1381 --repo bitsocialnet/5chan --merge
+gh pr checks 1381 --repo bitsocialnet/5chan --watch && gh pr merge 1381 --repo bitsocialnet/5chan --merge
 ```
 
 If 1381 was merged earlier, point 1382 at `master` instead and merge it there: `gh pr edit 1382 --repo bitsocialnet/5chan --base master`. After a squash merge of 1381, 1382 then conflicts with `master`. On the 1382 branch:
