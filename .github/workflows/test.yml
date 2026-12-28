@@ -1,0 +1,64 @@
+# Contract tests. MintPass is immutable once deployed, so every pull request and every push to
+# master compiles it and runs the whole suite before anyone deploys from that commit.
+name: Test
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same PR supersedes its older run.
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  contract:
+    name: Contract tests
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: corepack enable
+
+      - run: yarn install --immutable
+
+      # Hardhat compiles first; `yarn typecheck` needs the generated typechain-types.
+      - run: yarn test
+      - run: yarn typecheck
+      - run: yarn coverage
+
+      # Invariant and fuzz tests, once the repository has them (foundry.toml at the root).
+      - name: Install Foundry
+        if: hashFiles('foundry.toml') != ''
+        uses: foundry-rs/foundry-toolchain@v1
+      - name: Invariant and fuzz tests
+        if: hashFiles('foundry.toml') != ''
+        run: yarn test:fuzz
+
+  # Runs the suite against the real Chainlink ETH/USD feed on a mainnet fork. It depends on a
+  # public RPC, so a failure here is reported but does not fail the workflow.
+  fork:
+    name: Mainnet fork tests
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: corepack enable
+
+      - run: yarn install --immutable
+      - run: yarn test:fork
