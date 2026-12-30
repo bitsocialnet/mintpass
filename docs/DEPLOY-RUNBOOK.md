@@ -288,6 +288,8 @@ VITE_GOLD_DEPLOYMENT=1:$PASS corepack yarn start
 
 Open the address the command prints and go to `#/gold`.
 
+The Gold page asks for an account first. Click "sign up", type a display name and choose "Continue without email", or click "Log in" and "Import account key" to use a key you have. Signing up with an email needs the account service at `rpc.bitsocialforge.com`, which was not open to the public on 2026-12-30.
+
 Buy plan 0 with a browser wallet on Ethereum mainnet. This is the first run of either purchase page against a real wallet extension and a public chain: until now they ran against a local chain with a stand-in wallet.
 
 - Neither page lets you choose the address the pass is issued to. 5chan issues it to a wallet derived from a Token and PIN it creates in that browser and never shows the address: copy the Token and PIN into your password manager before you confirm in the wallet. Seedit issues it to the account's built-in wallet and shows the address: download the account key in the settings first. Without them a pass that was really paid for is lost when the browser's data is cleared, and you need this pass again in steps 9.5 and 9.7 (5chan) or 9.8 (Seedit).
