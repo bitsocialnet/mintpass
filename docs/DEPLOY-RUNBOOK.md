@@ -263,7 +263,7 @@ export MAINNET_RPC_URL=<your mainnet RPC URL>
 export SAFE=0x442A54b2AFEe1db441Df5aA825059d663c96AA6E
 ```
 
-Both purchase pull requests ship with no address, so a build sells nothing until it is given one. Start a local build of the app with the new address.
+Neither purchase page has an address yet, so a build sells nothing until it is given one. Start a local build of the app with the new address. 5chan's page is on the branch of 1381; Seedit's is on `master` since 952 was merged.
 
 For the 5chan Pass:
 
@@ -282,7 +282,6 @@ For Seedit Gold, on the Node version its `.nvmrc` pins (`nvm install` in the clo
 ```sh
 gh repo clone bitsocialnet/seedit ~/seedit-launch
 cd ~/seedit-launch
-gh pr checkout 952
 corepack yarn install --immutable
 VITE_GOLD_DEPLOYMENT=1:$PASS corepack yarn start
 ```
