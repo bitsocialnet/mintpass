@@ -263,7 +263,7 @@ export MAINNET_RPC_URL=<your mainnet RPC URL>
 export SAFE=0x442A54b2AFEe1db441Df5aA825059d663c96AA6E
 ```
 
-Both purchase pull requests ship with no address, so a build sells nothing until it is given one. Start a local build of the app with the new address.
+Neither purchase page has an address yet, so a build sells nothing until it is given one. Start a local build of the app with the new address. 5chan's page is on the branch of 1381; Seedit's is on `master` since 952 was merged.
 
 For the 5chan Pass:
 
@@ -282,12 +282,13 @@ For Seedit Gold, on the Node version its `.nvmrc` pins (`nvm install` in the clo
 ```sh
 gh repo clone bitsocialnet/seedit ~/seedit-launch
 cd ~/seedit-launch
-gh pr checkout 952
 corepack yarn install --immutable
 VITE_GOLD_DEPLOYMENT=1:$PASS corepack yarn start
 ```
 
 Open the address the command prints and go to `#/gold`.
+
+The Gold page asks for an account first. Click "sign up", type a display name and choose "Continue without email", or click "Log in" and "Import account key" to use a key you have. Signing up with an email needs the account service at `rpc.bitsocialforge.com`, which was not open to the public on 2026-12-30.
 
 Buy plan 0 with a browser wallet on Ethereum mainnet. This is the first run of either purchase page against a real wallet extension and a public chain: until now they ran against a local chain with a stand-in wallet.
 
