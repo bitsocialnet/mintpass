@@ -4,12 +4,11 @@ export function Hero({ renderedAt }: { renderedAt: string }) {
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-copy">
-        <p className="eyebrow">ERC-721 · ERC-5192 · MIT</p>
-        <h1 id="hero-title">A pass contract any app can deploy.</h1>
+        <h1 id="hero-title">Give your app’s users a vote.</h1>
         <p className="lede">
-          MintPass is one Solidity contract for paid passes that expire and can never change hands.
-          Deploy your own, name it after your app, and gate votes, posting or anything else on who
-          holds one.
+          MintPass is a paid pass that any Bitsocial app can deploy under its own name. Holders vote
+          on which communities the app features. A pass expires and can’t be sold or transferred, so
+          buying votes in bulk gets expensive.
         </p>
         <p className="cta">
           {" "}
@@ -25,11 +24,11 @@ export function Hero({ renderedAt }: { renderedAt: string }) {
       <div
         className="hero-passes"
         role="img"
-        aria-label="Three passes: Seedit Gold, 5chan Pass, and an empty outline labelled Your pass"
+        aria-label="Four passes: Seedit Gold, People’s Archive Curator Pass, 5chan Pass, and an empty outline labelled Your pass"
       >
         <div className="pass pass-yours" aria-hidden="true">
           <p className="pass-name">Your pass</p>
-          <p className="pass-issuer">one config entry away</p>
+          <p className="pass-issuer">named after your app</p>
         </div>
         <div className="pass pass-seedit" aria-hidden="true">
           <p className="micro">
@@ -48,6 +47,11 @@ export function Hero({ renderedAt }: { renderedAt: string }) {
               <ExampleExpiry years={3} renderedAt={renderedAt} />
             </div>
           </dl>
+        </div>
+        <div className="pass pass-archive" aria-hidden="true">
+          <span className="punch"></span>
+          <p className="pass-name">Curator Pass</p>
+          <p className="pass-issuer">People’s Archive</p>
         </div>
         <div className="pass pass-5chan" aria-hidden="true">
           <p className="micro">

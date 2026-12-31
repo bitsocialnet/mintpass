@@ -1,7 +1,6 @@
 export function Interface() {
   return (
     <section id="interface" className="block" aria-labelledby="interface-title">
-      <p className="eyebrow">Reference</p>
       <h2 id="interface-title">Interface</h2>
       <div className="table-wrap">
         <table>
@@ -25,7 +24,7 @@ export function Interface() {
               <td>
                 <code>quote(uint256 planId)</code>
               </td>
-              <td>The plan's price in wei right now, rounded up.</td>
+              <td>The plan’s price in wei right now, rounded up.</td>
             </tr>
             <tr>
               <td>
@@ -49,13 +48,16 @@ export function Interface() {
               <td>
                 <code>tokenOf(address)</code>, <code>expiresAt(tokenId)</code>
               </td>
-              <td>The holder's token id (0 if none) and when it expires.</td>
+              <td>The holder’s token id (0 if none) and when it expires.</td>
             </tr>
             <tr>
               <td>
                 <code>sinceOf(address)</code>
               </td>
-              <td>When the address first bought a pass (0 if never). Renewals and lapses do not change it.</td>
+              <td>
+                When the address first bought a pass (0 if never). Renewals and lapses do not change
+                it.
+              </td>
             </tr>
             <tr>
               <td>
