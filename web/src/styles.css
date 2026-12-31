@@ -44,6 +44,8 @@
   /* The two passes wear their apps' own colors. */
   --fivechan-paper: #f0e0d6;
   --fivechan-ink: #800000;
+  --archive-paper: #dbe6f6;
+  --archive-ink: #1c3d82;
   --seedit-card: #1f1f1f;
   --seedit-gold: #c8a12c;
   --seedit-gold-dim: #6b5a26;
@@ -70,6 +72,18 @@
     --code-bg: #051315;
     color-scheme: dark;
   }
+}
+
+p,
+li,
+dd,
+td {
+  text-wrap: pretty;
+}
+
+::selection {
+  background: var(--mint);
+  color: #0c2a2e;
 }
 
 *,
@@ -185,8 +199,11 @@ a:hover {
 }
 
 .site-footer {
+  width: calc(100% - 3rem);
+  max-width: calc(var(--page) - 3rem);
+  padding: 1.25rem 0;
   border-top: 1px solid var(--rule);
-  margin-top: 5rem;
+  margin: 5rem auto 0;
   color: var(--ink-soft);
   font-size: 0.95rem;
 }
@@ -218,6 +235,7 @@ h1 {
   line-height: 1.02;
   letter-spacing: -0.03em;
   max-width: 12ch;
+  text-wrap: balance;
 }
 
 .lede {
@@ -415,7 +433,8 @@ h1 {
 }
 
 h2 {
-  margin: 0 0 1rem;
+  text-wrap: balance;
+  margin: 0 0 1.25rem;
   font-size: clamp(1.75rem, 3vw, 2.25rem);
   font-weight: 800;
   line-height: 1.1;
@@ -490,8 +509,7 @@ h3 {
   margin: 1.5rem 0 0;
   padding: 0;
   display: grid;
-  gap: 1.75rem;
-  max-width: 44rem;
+  gap: 2.25rem;
 }
 
 .steps li {
@@ -514,7 +532,13 @@ h3 {
   font-weight: 800;
 }
 
+/* Centers a one-line heading on its number. */
+.steps h3 {
+  padding-top: 0.4rem;
+}
+
 .steps p {
+  max-width: 44rem;
   margin: 0;
   color: var(--ink-soft);
 }
@@ -646,6 +670,10 @@ details p {
 
 /* ---------- Developer page ---------- */
 
+.nowrap {
+  white-space: nowrap;
+}
+
 code,
 pre {
   font-family: var(--mono);
@@ -667,15 +695,6 @@ pre {
   color: var(--code-ink);
   overflow-x: auto;
   line-height: 1.55;
-}
-
-.eyebrow {
-  margin: 0 0 0.9rem;
-  font-family: var(--mono);
-  font-size: 0.78rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--teal);
 }
 
 .cta {
@@ -740,19 +759,12 @@ pre {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  border: 1px solid var(--rule);
-  border-radius: 14px;
-  background: var(--paper-raised);
-  overflow: hidden;
+  gap: 1.5rem 2rem;
 }
 
 .traits li {
-  padding: 1.1rem 1.25rem;
   color: var(--ink-soft);
   font-size: 0.95rem;
-  box-shadow:
-    1px 0 0 var(--rule),
-    0 1px 0 var(--rule);
 }
 
 .traits strong {
@@ -761,16 +773,13 @@ pre {
   font-size: 1.05rem;
 }
 
-.traits + .block {
-  border-top: 0;
-  margin-top: 1rem;
+.block + .traits {
+  margin-top: 2.5rem;
 }
 
-.impl-grid,
-.uses,
-.flow {
+.impl-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
   gap: 1.25rem;
 }
 
@@ -787,6 +796,7 @@ pre {
 
 .impl header {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 0.75rem;
@@ -865,36 +875,6 @@ pre {
   color: var(--teal);
 }
 
-.flow {
-  list-style: none;
-  margin: 1.5rem 0 0;
-  padding: 0;
-}
-
-.flow li {
-  min-width: 0;
-  padding: 1.25rem 1.25rem 1.4rem;
-  border-top: 5px solid var(--teal);
-  background: var(--paper-raised);
-  border-radius: 0 0 14px 14px;
-}
-
-.flow p,
-.uses p {
-  margin: 0;
-  color: var(--ink-soft);
-}
-
-.flow-step {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-family: var(--mono);
-  font-size: 0.78rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--teal);
-}
-
 .timeline {
   margin-top: 2.5rem;
   max-width: 44rem;
@@ -919,6 +899,7 @@ pre {
 }
 
 .seg.on {
+  border: 2px solid var(--teal);
   background: var(--teal);
   color: var(--paper);
 }
@@ -947,41 +928,13 @@ pre {
   color: var(--ink-soft);
 }
 
-.uses article {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.5rem;
-}
-
-.uses h3 {
-  margin: 0;
-}
-
-.badge {
-  padding: 0.1rem 0.6rem;
-  border: 1px dashed var(--teal);
-  border-radius: 999px;
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--teal);
-}
-
-.badge.live {
-  border-style: solid;
-  background: var(--teal);
-  color: var(--paper);
-}
-
 .table-wrap {
   overflow-x: auto;
 }
 
 .table-wrap table {
   max-width: none;
+  margin-top: 0;
   min-width: 34rem;
 }
 
@@ -1008,5 +961,450 @@ pre {
 @media (max-width: 52rem) {
   .hero-passes {
     height: min(22rem, 80vw);
+  }
+}
+
+/* Narrow screens: tables read as function, then description, instead of scrolling sideways. */
+@media (max-width: 40rem) {
+  .table-wrap table {
+    min-width: 0;
+  }
+
+  .table-wrap thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .table-wrap tr,
+  .table-wrap td {
+    display: block;
+  }
+
+  .table-wrap tr {
+    padding: 0.8rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .table-wrap td,
+  .table-wrap td:first-child {
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .table-wrap td + td {
+    margin-top: 0.35rem;
+  }
+
+  /* Full-width code that wraps, so no command is hidden. */
+  .steps li > pre {
+    grid-column: 1 / -1;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 23rem) {
+  .pass-fields {
+    gap: 0.9rem;
+    font-size: 0.7rem;
+  }
+
+  .pass-fields dd {
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  .stamp {
+    right: 0.8rem;
+    bottom: 3.4rem;
+    font-size: 0.55rem;
+  }
+}
+
+/* ---------- Diagrams ---------- */
+
+.arrow {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  color: var(--teal);
+}
+
+.arrow path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.arrow-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Voting: pass, ballot, short link. Shared rows keep the three stages level. */
+.ballot {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) auto minmax(0, 1fr) auto minmax(0, 14rem);
+  grid-template-rows: auto auto auto;
+  column-gap: 1.25rem;
+}
+
+.stage {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+}
+
+.ballot > .arrow {
+  grid-row: 2;
+  align-self: center;
+}
+
+.stage h3 {
+  margin-bottom: 0.9rem;
+}
+
+.stage-body {
+  margin: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--paper-raised);
+}
+
+.stage-body p {
+  margin: 0;
+}
+
+.caption {
+  margin: 0.9rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.ticket {
+  width: 1.4rem;
+  height: 1rem;
+  fill: none;
+  stroke: var(--teal);
+  stroke-width: 2;
+}
+
+.ticket.yours {
+  fill: var(--teal);
+}
+
+.your-ticket,
+.short-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  text-align: center;
+}
+
+.your-ticket .ticket {
+  width: 5.25rem;
+  height: 3.75rem;
+  stroke-width: 1;
+}
+
+.boards {
+  display: grid;
+  list-style: none;
+  padding: 0.35rem 1.25rem;
+}
+
+.boards li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8.5rem 5rem;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.7rem 0;
+}
+
+.boards li + li {
+  border-top: 1px solid var(--rule);
+}
+
+.leading .board-name {
+  font-weight: 700;
+}
+
+.tickets {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.boards button {
+  min-height: 2.75rem;
+  border: 2px solid var(--teal);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--teal);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.boards button:hover {
+  background: var(--rule);
+}
+
+.boards button[aria-pressed="true"] {
+  background: var(--teal);
+  color: var(--paper);
+}
+
+.address {
+  font-size: 2.5rem;
+  font-weight: 850;
+  line-height: 1.1;
+}
+
+.short-link strong {
+  display: block;
+}
+
+/* How it works: where the money and the pass go. */
+.money {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) auto minmax(0, 1fr) minmax(0, 1.5fr);
+  align-items: center;
+  column-gap: 1rem;
+}
+
+.outputs {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.lane {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+}
+
+.node {
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--paper-raised);
+}
+
+.node.contract {
+  border: 2px solid var(--teal);
+}
+
+.node p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.timeline-note + .timeline-note {
+  margin-top: 0.75rem;
+}
+
+/* What a pass changes */
+.compare {
+  max-width: none;
+  margin: 0;
+}
+
+.compare th,
+.compare td {
+  padding: 0.9rem 0;
+  vertical-align: middle;
+}
+
+.compare tbody th {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.compare thead th,
+.compare .mark {
+  width: 8.5rem;
+  text-align: center;
+}
+
+.compare tr > :last-child {
+  background: var(--paper-raised);
+}
+
+.compare thead th:last-child {
+  border-radius: 14px 14px 0 0;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.mark svg {
+  display: block;
+  margin: 0 auto;
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mark.yes svg {
+  stroke: var(--teal);
+  stroke-width: 3;
+}
+
+/* Curator Pass, in the pale blue of People's Archive. */
+.impl-archive,
+.pass-archive {
+  background: var(--archive-paper);
+  color: var(--archive-ink);
+}
+
+.impl-archive {
+  border-color: transparent;
+}
+
+.soon {
+  white-space: nowrap;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+/* The hero's passes overlap from the top down, each showing its name. */
+.hero-passes {
+  min-height: 30rem;
+  margin-bottom: 0;
+}
+
+.pass-seedit {
+  top: 0;
+  right: 0;
+}
+
+.pass-archive {
+  top: 5.4rem;
+  left: 0;
+  transform: rotate(-3deg);
+  box-shadow: 0 16px 28px -14px rgba(0, 0, 0, 0.55);
+  z-index: 2;
+}
+
+.pass-5chan {
+  top: 10.8rem;
+  right: 0;
+  bottom: auto;
+  left: auto;
+  transform: rotate(2.5deg);
+  z-index: 3;
+}
+
+.pass-yours {
+  top: 16rem;
+  right: auto;
+  bottom: auto;
+  left: 0.5rem;
+  transform: rotate(-2deg);
+  text-align: left;
+}
+
+@media (max-width: 60rem) {
+  .ballot,
+  .money {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    row-gap: 1rem;
+  }
+
+  .stage {
+    grid-row: auto;
+    grid-template-rows: none;
+  }
+
+  .ballot > .arrow {
+    grid-row: auto;
+  }
+
+  .ballot > .arrow svg,
+  .money > .arrow svg,
+  .lane .arrow svg {
+    height: 48px;
+    transform: rotate(90deg);
+  }
+
+  .money > .arrow,
+  .lane .arrow {
+    grid-template-columns: auto auto;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Side by side, so both arrows leave the contract. */
+  .outputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .lane {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 1rem;
+  }
+
+  .lane .node {
+    height: 100%;
+    padding: 1rem;
+  }
+}
+
+@media (max-width: 52rem) {
+  .hero-passes {
+    height: 27rem;
+    min-height: 0;
+  }
+
+  .pass-archive {
+    top: 4.7rem;
+  }
+
+  .pass-5chan {
+    top: 9.4rem;
+  }
+
+  .pass-yours {
+    top: 14.5rem;
+  }
+}
+
+@media (max-width: 30rem) {
+  .hero-passes {
+    height: 23rem;
+  }
+
+  .pass-yours {
+    top: 13.2rem;
+  }
+
+  .boards li {
+    grid-template-columns: minmax(0, 1fr) 5rem;
+    gap: 0.35rem 1rem;
+  }
+
+  .tickets {
+    grid-row: 2;
+  }
+
+  .boards button {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .compare thead th,
+  .compare .mark {
+    width: 4.5rem;
   }
 }

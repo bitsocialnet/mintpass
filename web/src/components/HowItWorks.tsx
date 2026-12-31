@@ -1,38 +1,41 @@
+import { Arrow } from "./Arrow";
+
 export function HowItWorks() {
   return (
     <section id="how" className="block" aria-labelledby="how-title">
-      <p className="eyebrow">Mechanics</p>
       <h2 id="how-title">How it works</h2>
-      <ol className="flow">
-        <li>
-          <span className="flow-step">Buy</span>
-          <h3>Anyone pays for any address</h3>
+      <div className="money">
+        <div className="node">
+          <h3>Buyer</h3>
+          <p>Pays in ETH from any wallet, for any account.</p>
+        </div>
+        <Arrow label="ETH" />
+        <div className="node contract">
+          <h3>MintPass contract</h3>
           <p>
-            {" "}
-            <code>purchase(to, planId)</code> takes ETH from the payer and mints to <code>to</code>.
-            A user can pay from MetaMask and receive the pass on the address built into their app
-            account. Extra ETH is refunded to the payer in the same transaction; a contract wallet
-            that cannot receive ETH must send the exact <code>quote</code>.
+            Turns the dollar price into ETH with the Chainlink feed and refunds any excess. It holds
+            no money.
           </p>
-        </li>
-        <li>
-          <span className="flow-step">Settle</span>
-          <h3>The contract prices and forwards</h3>
-          <p>
-            It reads the Chainlink ETH/USD feed, charges the plan's dollar price, and sends the
-            payment straight to the payout address. Nothing is held in the contract.
-          </p>
-        </li>
-        <li>
-          <span className="flow-step">Check</span>
-          <h3>Apps read one number</h3>
-          <p>
-            {" "}
-            <code>balanceOf(address)</code> is 1 while the pass is valid and 0 otherwise. Anything
-            that can read a token balance can honour the pass, with no server in between.
-          </p>
-        </li>
-      </ol>
+        </div>
+        <div className="outputs">
+          <div className="lane">
+            <Arrow label="payment" />
+            <div className="node">
+              <h3>Your payout address</h3>
+              <p>Gets the full price right away.</p>
+            </div>
+          </div>
+          <div className="lane">
+            <Arrow label="pass" />
+            <div className="node">
+              <h3>Holder’s account</h3>
+              <p>
+                Your app checks it with <code>balanceOf</code>. No server in between.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <div
         className="timeline"
@@ -58,6 +61,10 @@ export function HowItWorks() {
           The token still exists after expiry and <code>ownerOf</code> still returns the holder.
           This departs from ERC-721 on purpose, so existing balance checks respect expiry without
           new code.
+        </p>
+        <p className="timeline-note">
+          A contract wallet that cannot receive ETH must send the exact <code>quote</code>, because
+          it cannot take a refund.
         </p>
       </div>
     </section>
