@@ -1,6 +1,7 @@
 import { Hero } from "./components/Hero";
 import { Implementations } from "./components/Implementations";
 import { HowItWorks } from "./components/HowItWorks";
+import { Voting } from "./components/Voting";
 import { Uses } from "./components/Uses";
 import { Interface } from "./components/Interface";
 import { Deploy } from "./components/Deploy";
@@ -23,14 +24,18 @@ export function HomePage({ renderedAt }: { renderedAt: string }) {
         </a>
         <nav aria-label="Sections">
           {" "}
-          <a href="#implementations">Implementations</a> <a href="#how">How it works</a>{" "}
-          <a href="#interface">Interface</a> <a href="#deploy">Deploy your own</a>{" "}
-          <a href="https://github.com/bitsocialnet/mintpass">GitHub</a>
+          <a href="#voting">Voting</a> <a href="#implementations">Passes</a>{" "}
+          <a href="#how">How it works</a> <a href="#interface">Interface</a>{" "}
+          <a href="#deploy">Deploy</a> <a href="https://github.com/bitsocialnet/mintpass">GitHub</a>
         </nav>
       </header>
 
       <main id="main">
         <Hero renderedAt={renderedAt} />
+
+        <Voting />
+
+        <Implementations />
 
         <ul className="traits" aria-label="What every MintPass has in common">
           <li>
@@ -48,8 +53,6 @@ export function HomePage({ renderedAt }: { renderedAt: string }) {
             <strong>No admin</strong>No owner, no free mints, no price changes after deployment.
           </li>
         </ul>
-
-        <Implementations />
 
         <HowItWorks />
 

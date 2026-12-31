@@ -4,11 +4,10 @@ const SEEDIT_GOLD_ADDRESS = "0x87e63A5115cC95c8cd9b94819140c58F5469FF35";
 export function Implementations() {
   return (
     <section id="implementations" className="block" aria-labelledby="impl-title">
-      <p className="eyebrow">Registry</p>
-      <h2 id="impl-title">Known implementations</h2>
+      <h2 id="impl-title">Passes built with MintPass</h2>
       <p className="intro">
-        Every pass below is its own deployment of the same contract. Looking for a pass you hold?
-        Open its page in the app.
+        Each app deploys its own copy of the same contract. To check a pass you hold, open its page
+        in the app.
       </p>
       <div className="impl-grid">
         <article className="impl impl-5chan">
@@ -48,8 +47,8 @@ export function Implementations() {
             <span className="symbol">SGOLD</span>
           </header>
           <p>
-            For Seedit, the community forum with no admins. Holders vote on which communities Seedit
-            lists by default and skip captchas where Gold is accepted.
+            For Seedit, the community forum with no admins. Holders vote on which community each
+            short s/ link opens and skip captchas where Gold is accepted.
           </p>
           <dl>
             <div>
@@ -73,10 +72,24 @@ export function Implementations() {
             Open in Seedit
           </a>
         </article>
+        <article className="impl impl-archive">
+          <header>
+            <h3>Curator Pass</h3>
+            <span className="soon">Not on sale yet</span>
+          </header>
+          <p>
+            For People’s Archive, a library anyone can add to. The pass is a donation to the app’s
+            developers, and holders vote on which community leads each section of its Forum. Votes
+            cost money so that casting thousands gets expensive. Anyone can fork the app and remove
+            the pass.
+          </p>{" "}
+          <a className="button" href="https://github.com/bitsocialnet/peoples-archive">
+            See People’s Archive
+          </a>
+        </article>
         <article className="impl impl-yours">
           <header>
             <h3>Your pass</h3>
-            <span className="symbol">????</span>
           </header>
           <p>
             Deployed a MintPass for your own app or community? Open a pull request and it gets
