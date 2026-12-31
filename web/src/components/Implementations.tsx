@@ -48,8 +48,8 @@ export function Implementations() {
             <span className="symbol">SGOLD</span>
           </header>
           <p>
-            For Seedit, the community forum with no admins. Holders vote on which communities Seedit
-            lists by default and skip captchas where Gold is accepted.
+            For Seedit, the community forum with no admins. Holders vote on which community each
+            directory link opens, such as s/memes, and skip captchas where Gold is accepted.
           </p>
           <dl>
             <div>

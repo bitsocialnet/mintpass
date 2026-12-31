@@ -1,16 +1,16 @@
 # Launch checklist: 5chan Pass and Seedit Gold
 
-What has to happen before the two passes are on sale, in order. Written 2026-11-14. Tick items off here as they land.
+What had to happen before the two passes went on sale, in order. Written 2026-11-14; both passes were deployed on 2026-12-31. [OPERATIONS.md](OPERATIONS.md) has the decisions in force and the plan for replacing a contract.
 
 This file is public. Keep signer names, signer addresses and any private arrangements out of it.
 
 ## Where things stand
 
-[launch-status.md](launch-status.md) is the status table: one row per claim, with the command that proves it. [DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md) has the exact commands for the deploy, the checks after it, and the steps that point the apps at the new contracts.
+[launch-status.md](launch-status.md) is the status table: one row per claim, with the command that proves it. The [launch runbook](https://github.com/bitsocialnet/mintpass/blob/20cf7a199c0eda6e7e33f0d4ee18a8571d25a936/docs/DEPLOY-RUNBOOK.md) had the exact commands for the deploy, the checks after it, and the steps that pointed the apps at the new contracts.
 
 ## Decisions
 
-Made on 2026-12-24. Step 0 of [DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md) has all of them, with what is still open.
+Made on 2026-12-24. [OPERATIONS.md](OPERATIONS.md) has all of them, with what is still open.
 
 - **Which Safe receives the proceeds.** One Safe for both passes, the Safe that BSIP-13 names as the `.bso` fee recipient: `0x442A54b2AFEe1db441Df5aA825059d663c96AA6E`. The payout can be handed over later (`proposePayout` then `acceptPayout`), but only by the current payout, so a Safe must sign the handover.
 - **External audit.** The contract has not had one, and it launches without a paid audit. If a contract ever has to change, a second version is deployed and the first is declared no longer supported.
@@ -73,14 +73,15 @@ These steps need no Safe on mainnet and can be done now.
 
 ## 3. Deploy to mainnet
 
-[DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md) replaces the steps that were here: pre-flight, fork rehearsal, deployer key, dry run, deploy, on-chain checks, Etherscan verification, one real purchase and the deployment records, each with its exact command and what it must print. Do not follow an older copy of this section: its dry-run command had no `DRY_RUN=1`, and its deploy command put the key on the command line.
+Done on 2026-12-31 for both passes. The [launch runbook](https://github.com/bitsocialnet/mintpass/blob/20cf7a199c0eda6e7e33f0d4ee18a8571d25a936/docs/DEPLOY-RUNBOOK.md) replaces the steps that were here: pre-flight, fork rehearsal, deployer key, dry run, deploy, on-chain checks, Etherscan verification, one real purchase and the deployment records, each with its exact command and what it must print. Do not follow an older copy of this section: its dry-run command had no `DRY_RUN=1`, and its deploy command put the key on the command line.
 
 The script refuses to deploy a pass again only when it finds that pass's record in its own checkout, so both deployments come from the one clean clone the runbook sets up (deploy-4). A mistake in the parameters cannot be fixed afterwards; it needs a new deployment.
 
 ## 4. After deployment
 
-- [ ] mintpass.org: replace "Not deployed yet" with the addresses and Etherscan links.
-- [ ] Voting criteria on mainnet, captcha-free posting and the purchase pages of 5chan and Seedit: step 9 of [DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md) names the pull request for each.
+- [x] mintpass.org: replace "Not deployed yet" with the addresses and Etherscan links.
+- [x] Voting criteria on mainnet and the purchase pages of 5chan and Seedit.
+- [ ] Posting without a captcha, once a ban follows the pass (decision 9 of [OPERATIONS.md](OPERATIONS.md)).
 - [ ] README: add a "Deploy your own pass" section for other projects.
 - [ ] Tor users: posting and uploading through Tor with the 5chan Pass.
 - [ ] Update BSIP-13 and this file if the Safe details they describe have changed.

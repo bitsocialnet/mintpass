@@ -1,6 +1,6 @@
 # Static analysis: Slither and Aderyn on the deploy build
 
-Run on 2026-12-24, after the decisions of [DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md), step 0. This is the second condition of section 6 of [DEPLOYER-REVIEW.md](DEPLOYER-REVIEW.md): run both analysers on what is deployed and read every result.
+Run on 2026-12-24, after the decisions of the [launch runbook](https://github.com/bitsocialnet/mintpass/blob/20cf7a199c0eda6e7e33f0d4ee18a8571d25a936/docs/DEPLOY-RUNBOOK.md), step 0. This is the second condition of section 6 of [DEPLOYER-REVIEW.md](DEPLOYER-REVIEW.md): run both analysers on what is deployed and read every result.
 
 ## Result
 

@@ -115,7 +115,7 @@ DEPLOYMENT=5chan-pass PAYOUT_ADDRESS=0x... DRY_RUN=1 yarn deploy --network mainn
 # Full rehearsal on a local mainnet fork: deploy, post-deploy checks and a smoke purchase.
 DEPLOYMENT=seedit-gold PAYOUT_ADDRESS=0x... DRY_RUN=0 yarn deploy:fork
 
-# Real deployment: follow docs/DEPLOY-RUNBOOK.md. The key is read from DEPLOYER_PRIVATE_KEY in the environment; do not type it into a command.
+# Real deployment: follow the launch runbook linked in docs/OPERATIONS.md. The key is read from DEPLOYER_PRIVATE_KEY in the environment; do not type it into a command.
 DEPLOYMENT=5chan-pass PAYOUT_ADDRESS=0x... DRY_RUN=0 yarn deploy --network mainnet
 yarn hardhat verify --network mainnet --constructor-args deployments/5chan-pass-mainnet.args.js <address>
 ```
@@ -133,7 +133,7 @@ A real deploy writes `deployments/<deployment>-<network>.json` and an `.args.js`
 
 If a run stops while the record is still `broadcasting`, only the deployer's transaction with the recorded nonce can put a contract at the recorded address. Another pass deployed from the same key takes that nonce too, as does this pass sent with other values. So neither code at the address nor a matching name is enough; the script's refusal message spells out the cases:
 
-- The nonce is used and the address holds this pass deployed with every recorded value: `name()`, `symbol()`, `priceFeed()`, `maxStaleness()` and `plans()` match the record's `constructorArgs`, and so does the initial payout. The payout can be rotated after deploying, so the initial payout is the `previousPayout` of the contract's first `PayoutChanged` event, or `payout()` if there is none. That is the deployment. Keep the record. Matching values do not show which build was deployed, so before you use the address, check that its transaction carried the reviewed bytes ([docs/DEPLOY-RUNBOOK.md](docs/DEPLOY-RUNBOOK.md), step 6.1).
+- The nonce is used and the address holds this pass deployed with every recorded value: `name()`, `symbol()`, `priceFeed()`, `maxStaleness()` and `plans()` match the record's `constructorArgs`, and so does the initial payout. The payout can be rotated after deploying, so the initial payout is the `previousPayout` of the contract's first `PayoutChanged` event, or `payout()` if there is none. That is the deployment. Keep the record. Matching values do not show which build was deployed, so before you use the address, check that its transaction carried the reviewed bytes ([launch runbook](https://github.com/bitsocialnet/mintpass/blob/20cf7a199c0eda6e7e33f0d4ee18a8571d25a936/docs/DEPLOY-RUNBOOK.md), step 6.1).
 - The nonce is used and the address has no code, holds another contract, or holds this pass deployed with any other value, such as another initial payout: this deploy can never land. Delete the record and deploy again.
 - The nonce is not used yet: the deploy can still land. Wait for it, or use up the nonce with a 0 ETH transfer from the deployer to itself at that nonce, and delete the record once that transfer is mined. Deploying the other pass from the same key also uses that nonce.
 

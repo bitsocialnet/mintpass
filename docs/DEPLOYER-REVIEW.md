@@ -89,13 +89,13 @@ Test files: `test/foundry/Findings.t.sol` (Foundry), `test/findings.test.ts` (Ha
 
 **A1, deploy-1.** The reviewed contract is the one at `38181a4`, which is on the `pass-since` branch and not on `master`. `docs/LAUNCH.md` line 9 says the contract is on `master`. The deploy script prints no commit, and its eight post-deploy checks pass for a build without `sinceOf`. Deploying from `master` out of habit would create a permanent contract without `sinceOf`, and nothing would say so. Do this:
 
-1. Decide which commit is the mainnet contract and write its hash down, as step 2 of [DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md) does. Merging the `pass-since` branch is your decision. This review covers only the contract at `38181a4`.
+1. Decide which commit is the mainnet contract and write its hash down, as step 2 of the [launch runbook](https://github.com/bitsocialnet/mintpass/blob/20cf7a199c0eda6e7e33f0d4ee18a8571d25a936/docs/DEPLOY-RUNBOOK.md) does. Merging the `pass-since` branch is your decision. This review covers only the contract at `38181a4`.
 2. Deploy from a clean checkout of that commit: `git status --short` prints nothing and `git rev-parse HEAD` prints the hash you wrote down.
 3. Before sending, run `yarn hardhat compile --force` and the `node -e` line from section 1. It must print `9787 11618 0x1b7253d8fca67ea602291d74464959b477bf41ab015756da763bf68ae29a1ee7`. The hash covers `MintPass.sol` and every source it imports, byte for byte, comments included, plus the compiler settings. It does not cover the four test doubles in `contracts/test/`, which are compiled but never deployed. If it differs, stop and find out why.
 4. The script prints an `init code hash` line (creation bytecode plus constructor arguments). For the same payout it should be the same in the fork rehearsal, the mainnet dry run and the live run. A verifier saw that; I did not repeat the comparison.
 5. After deploying, call `sinceOf` on the new contract for an address that has never held a pass, such as the zero address, which never can. An address whose pass has expired will not do: its `balanceOf` is 0, but `sinceOf` still returns the time of its first purchase. It returns 0 on the right build and reverts on a build without it. Then verify on Etherscan as an exact match.
 
-[DEPLOY-RUNBOOK.md](DEPLOY-RUNBOOK.md) turns these steps into commands. It deploys from `master` once the `pass-since` branch, the test workflow and this review are merged: the same contract build as `38181a4`, on a commit that also defines `yarn test:fuzz` and `yarn check:bytecode`, which `38181a4` itself does not.
+The [launch runbook](https://github.com/bitsocialnet/mintpass/blob/20cf7a199c0eda6e7e33f0d4ee18a8571d25a936/docs/DEPLOY-RUNBOOK.md) turns these steps into commands. It deploys from `master` once the `pass-since` branch, the test workflow and this review are merged: the same contract build as `38181a4`, on a commit that also defines `yarn test:fuzz` and `yarn check:bytecode`, which `38181a4` itself does not.
 
 Later, not required for this deployment: have the script print the commit, a dirty flag and the creation bytecode hash, and add `sinceOf` to its checks.
 
