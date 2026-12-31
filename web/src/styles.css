@@ -1312,7 +1312,7 @@ pre {
   text-align: left;
 }
 
-@media (max-width: 60rem) {
+@media (max-width: 68rem) {
   .ballot,
   .money {
     grid-template-columns: minmax(0, 1fr);
