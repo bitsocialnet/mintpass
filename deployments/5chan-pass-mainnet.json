@@ -1,0 +1,30 @@
+{
+  "status": "deployed",
+  "contract": "MintPass",
+  "deployment": "5chan-pass",
+  "network": "mainnet",
+  "chainId": 1,
+  "constructorArgs": [
+    "5chan Pass",
+    "5PASS",
+    "0x442A54b2AFEe1db441Df5aA825059d663c96AA6E",
+    "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419",
+    7200,
+    [
+      {
+        "duration": 31536000,
+        "priceUsdCents": 3000
+      },
+      {
+        "duration": 94608000,
+        "priceUsdCents": 6000
+      }
+    ]
+  ],
+  "address": "0x4BA3284235410C21cb61132f60d3c1d617355eeF",
+  "deployer": "0x74bfE7D7385127178e78ed9771593f92F026dd83",
+  "nonce": 0,
+  "txHash": "0x584ebaa99fb6beff86febd5a178dae8b28a58717d9807295b65c087c08056ee9",
+  "blockNumber": 26746504,
+  "timestamp": "2026-12-30T23:51:12.792Z"
+}
