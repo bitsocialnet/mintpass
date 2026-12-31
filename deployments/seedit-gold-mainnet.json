@@ -1,0 +1,30 @@
+{
+  "status": "deployed",
+  "contract": "MintPass",
+  "deployment": "seedit-gold",
+  "network": "mainnet",
+  "chainId": 1,
+  "constructorArgs": [
+    "Seedit Gold",
+    "SGOLD",
+    "0x442A54b2AFEe1db441Df5aA825059d663c96AA6E",
+    "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419",
+    7200,
+    [
+      {
+        "duration": 31536000,
+        "priceUsdCents": 3000
+      },
+      {
+        "duration": 94608000,
+        "priceUsdCents": 6000
+      }
+    ]
+  ],
+  "address": "0x87e63A5115cC95c8cd9b94819140c58F5469FF35",
+  "deployer": "0x74bfE7D7385127178e78ed9771593f92F026dd83",
+  "nonce": 1,
+  "txHash": "0x1ae4c21757c53bc8bbb13e4ffa0e42ba94b4d4e85e1824856a63a70f58a38079",
+  "blockNumber": 26746563,
+  "timestamp": "2026-12-31T00:03:00.690Z"
+}
