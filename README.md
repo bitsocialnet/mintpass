@@ -61,7 +61,8 @@ Other consequences to keep in mind:
 | `quote(uint256 planId) view returns (uint256 wei)` | The price in wei, rounded up. The UI should send `quote` plus a small buffer; the excess is refunded. |
 | `plans()`, `planCount()` | `Plan { uint64 duration; uint128 priceUsdCents }`. The plan id is the array index. |
 | `tokenOf(address)`, `expiresAt(tokenId)`, `isValid(address)` | `tokenOf` returns 0 if the address has no pass. Token ids start at 1. A pass is valid while `block.timestamp < expiresAt`. |
-| `balanceOf`, `ownerOf`, `locked`, `supportsInterface`, `tokenURI` | ERC-721 + ERC-5192. `tokenURI` returns on-chain JSON (a base64 data URI) with an `expiresAt` attribute. |
+| `sinceOf(address)` | When the address first bought a pass, as a timestamp; 0 if it never did. Renewals and a lapse do not change it. It does not say the pass is valid now: check `balanceOf` for that. |
+| `balanceOf`, `ownerOf`, `locked`, `supportsInterface`, `tokenURI` | ERC-721 + ERC-5192. `tokenURI` returns on-chain JSON (a base64 data URI) with `expiresAt` and `since` attributes. |
 | `proposePayout(address)`, `acceptPayout()`, `pendingPayout()` | **The only privileged action.** The current payout proposes a new address (emits `PayoutProposed`); nothing changes until that address calls `acceptPayout` (emits `PayoutChanged`). A new proposal replaces a pending one. |
 
 `purchase` and `quote` revert when the feed's:
@@ -83,15 +84,20 @@ Use the Node.js version in `.nvmrc` and Corepack-managed Yarn 4 for both the con
 
 ```sh
 yarn install
-yarn test          # 79 unit tests (the fork tests are skipped)
+yarn test          # 91 tests (the fork tests are skipped)
 yarn test:fork     # mainnet-fork test against the real feed (FORK_TEST_RPC_URL, default publicnode)
 yarn gas           # deterministic gas numbers
 yarn test:gas      # hardhat-gas-reporter over the unit tests
 yarn coverage      # solidity-coverage
 yarn typecheck
+yarn test:fuzz     # Foundry fuzz and invariant suite (test/foundry), then a check that the invariant runs did real work
+yarn test:fuzz:ci  # the same with fewer runs
+yarn check:bytecode  # Foundry and Hardhat build the same MintPass bytecode
 ```
 
 The toolchain is Hardhat 2.29.1, solc 0.8.30 (optimizer 200 runs, `evmVersion` prague) and OpenZeppelin Contracts 5.6.1. Every dependency version is pinned exactly.
+
+`yarn test:fuzz` needs [Foundry](https://getfoundry.sh)'s `forge` on your `PATH`; Yarn does not install it. The suite was written against forge 1.10.1. `foundry.toml` repeats the compiler settings above so that Foundry tests the bytecode Hardhat deploys. If the invariant campaign fails with `failed to set up invariant testing environment: call reverted` on `invariant_01` and zero runs, a check inside the handler failed: that is a finding about the contract, not a broken setup. The reason is in the output line that contains `"failure_type":"handler_assertion"`.
 
 On every compile, solc prints one warning about transient storage. It comes from OpenZeppelin's `ReentrancyGuardTransient`, which is the documented safe use (OpenZeppelin deprecated the storage-based guard in 5.6).
 
@@ -100,17 +106,17 @@ On every compile, solc prints one warning about transient storage. It comes from
 Parameters live in `deploy/config.ts`: names, symbols, plans, feed addresses and staleness bounds. The deploy script reads the deployer key only from `DEPLOYER_PRIVATE_KEY`.
 
 > [!IMPORTANT]
-> The deploy script is a dry run unless you set `DRY_RUN=0`.
+> The deploy script is a dry run unless you set `DRY_RUN=0`. It also loads `.env`, so write `DRY_RUN=1` in every dry run: a `DRY_RUN=0` left there by a rehearsal would make it a real deployment.
 
 ```sh
 # Dry run. Reads the live feed, simulates the constructor, estimates gas and cost, sends nothing.
-DEPLOYMENT=5chan-pass PAYOUT_ADDRESS=0x... yarn deploy --network mainnet
+DEPLOYMENT=5chan-pass PAYOUT_ADDRESS=0x... DRY_RUN=1 yarn deploy --network mainnet
 
 # Full rehearsal on a local mainnet fork: deploy, post-deploy checks and a smoke purchase.
 DEPLOYMENT=seedit-gold PAYOUT_ADDRESS=0x... DRY_RUN=0 yarn deploy:fork
 
-# Real deployment.
-DEPLOYMENT=5chan-pass PAYOUT_ADDRESS=0x... DRY_RUN=0 DEPLOYER_PRIVATE_KEY=0x... yarn deploy --network mainnet
+# Real deployment: follow docs/DEPLOY-RUNBOOK.md. The key is read from DEPLOYER_PRIVATE_KEY in the environment; do not type it into a command.
+DEPLOYMENT=5chan-pass PAYOUT_ADDRESS=0x... DRY_RUN=0 yarn deploy --network mainnet
 yarn hardhat verify --network mainnet --constructor-args deployments/5chan-pass-mainnet.args.js <address>
 ```
 
@@ -127,7 +133,7 @@ A real deploy writes `deployments/<deployment>-<network>.json` and an `.args.js`
 
 If a run stops while the record is still `broadcasting`, only the deployer's transaction with the recorded nonce can put a contract at the recorded address. Another pass deployed from the same key takes that nonce too, as does this pass sent with other values. So neither code at the address nor a matching name is enough; the script's refusal message spells out the cases:
 
-- The nonce is used and the address holds this pass deployed with every recorded value: `name()`, `symbol()`, `priceFeed()`, `maxStaleness()` and `plans()` match the record's `constructorArgs`, and so does the initial payout. The payout can be rotated after deploying, so the initial payout is the `previousPayout` of the contract's first `PayoutChanged` event, or `payout()` if there is none. That is the deployment. Keep the record.
+- The nonce is used and the address holds this pass deployed with every recorded value: `name()`, `symbol()`, `priceFeed()`, `maxStaleness()` and `plans()` match the record's `constructorArgs`, and so does the initial payout. The payout can be rotated after deploying, so the initial payout is the `previousPayout` of the contract's first `PayoutChanged` event, or `payout()` if there is none. That is the deployment. Keep the record. Matching values do not show which build was deployed, so before you use the address, check that its transaction carried the reviewed bytes ([docs/DEPLOY-RUNBOOK.md](docs/DEPLOY-RUNBOOK.md), step 6.1).
 - The nonce is used and the address has no code, holds another contract, or holds this pass deployed with any other value, such as another initial payout: this deploy can never land. Delete the record and deploy again.
 - The nonce is not used yet: the deploy can still land. Wait for it, or use up the nonce with a 0 ETH transfer from the deployer to itself at that nonce, and delete the record once that transfer is mined. Deploying the other pass from the same key also uses that nonce.
 
@@ -137,15 +143,15 @@ These numbers come from `yarn gas`, which runs on the in-process network with a 
 
 | Operation | Gas |
 | --- | --- |
-| Deploy (2 plans) | 2,277,498 |
-| First mint, exact payment | 132,341 |
-| First mint (gift), with refund | 139,256 |
-| Renewal, exact payment | 63,741 |
-| Renewal, with refund | 70,668 |
+| Deploy (2 plans) | 2,342,178 |
+| First mint, exact payment | 132,597 |
+| First mint (gift), with refund | 139,512 |
+| Renewal, exact payment | 63,896 |
+| Renewal, with refund | 70,823 |
 | `proposePayout` | 47,742 |
 | `acceptPayout` | 28,291 |
 
-The real Chainlink proxy adds about 5.5k gas per purchase. The fork test measured 144,769 for a first mint and 76,193 for a renewal, both with refund. Runtime bytecode is 9,488 bytes, under the 24,576-byte limit.
+The real Chainlink proxy adds about 5.5k gas per purchase. The fork test measured 145,025 for a first mint and 76,348 for a renewal, both with refund. Runtime bytecode is 9,787 bytes, under the 24,576-byte limit.
 
 ## Risks
 
@@ -197,7 +203,7 @@ vercel deploy --prod
 - **Deploy safety.** `test/config.test.ts` pins the deploy parameters; the deploy script saves its record, with the contract's address, before it sends the deploy transaction, refuses a second live deployment of the same pass, and checks every plan on-chain afterwards.
 
 > [!CAUTION]
-> The contract has not had an external audit.
+> The contract has not had an external audit. [docs/DEPLOYER-REVIEW.md](docs/DEPLOYER-REVIEW.md) is the deployer's own review, with its recommendation on a paid one.
 
 ## License
 
