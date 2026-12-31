@@ -6,8 +6,8 @@ export function Implementations() {
     <section id="implementations" className="block" aria-labelledby="impl-title">
       <h2 id="impl-title">Passes built with MintPass</h2>
       <p className="intro">
-        Every pass below is its own deployment of the same contract. Looking for a pass you hold?
-        Open its page in the app.
+        Each app deploys its own copy of the same contract. To check a pass you hold, open its page
+        in the app.
       </p>
       <div className="impl-grid">
         <article className="impl impl-5chan">
