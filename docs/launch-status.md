@@ -148,7 +148,7 @@ Seen while doing this work and left alone on purpose. Each needs its own change.
 - The test workflow does not run `yarn check:bytecode`. The scripts that produced the mutation results of the review are not in the repository.
 - `test/foundry/Findings.t.sol` does not pass `forge fmt --check` at lines 161 and 162.
 - `scripts/fuzz-summary.mjs` has no test of its own. It used to drop every repeated summary line, so two runs with equal counters counted as one; since `a221931` it drops only the last line, and only when that line repeats an earlier one, which is the line forge writes again at the end. That was checked by hand on a real summary file with one line doubled (old script 512 runs, new script 513), not by a test in the repository. If a forge release stops writing the repeat and the last run happens to equal an earlier one, one run would go uncounted.
-- `web/src/components/Deploy.tsx` line 42 shows the deployer key on the command line; the website is a separate piece of work. `test/foundry/MintPass.invariant.t.sol` line 361 says the summary file has one line per run, while forge writes the last one twice.
+- `test/foundry/MintPass.invariant.t.sol` line 361 says the summary file has one line per run, while forge writes the last one twice.
 - A checkout used for rehearsals keeps untracked `deployments/` records and may keep an `.env` with a rehearsal key and `DRY_RUN=0`. Deploy from a clean clone, as the runbook says.
 
 ### Voting (`bitsocialnet/lists`, `pubsub-voting`, seeders)
